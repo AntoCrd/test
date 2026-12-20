@@ -1,7 +1,9 @@
 """
-Musique de démo (pop/dance, 120 BPM) et bruitages, entièrement synthétisés (aucun sample externe, aucun droit d'auteur).
+Musique de démo (instru rap/trap ou pop/dance, 120 BPM) et bruitages, entièrement synthétisés (aucun sample externe, aucun droit d'auteur).
 
-  python3 scripts/demo-audio.py      (nécessite numpy et scipy ; ffmpeg pour le mp3)
+  python3 scripts/demo-audio.py          instru rap / trap (par défaut)
+  python3 scripts/demo-audio.py pop      version pop / dance
+  (nécessite numpy et scipy ; ffmpeg pour le mp3)
 
 Écrit :
   public/music/demo.mp3   musique de 30 s, 120 BPM, calée sur TIMELINE (config.ts)
@@ -400,6 +402,183 @@ def music():
     return np.tanh(mix * 1.15)
 
 
+# ---------------------------------------------------------------- instru rap / trap
+# 120 BPM, la mineur : Am - F - Dm - E (une mesure = 2 s)
+TRAP_CHORDS = [
+    ([57, 60, 64], 33),
+    ([53, 57, 60], 29),
+    ([50, 53, 57], 38),
+    ([52, 56, 59], 28),
+]
+STEP = BEAT / 4  # double croche
+KICK_PATTERNS = [[0, 7, 10], [0, 3, 10, 14], [0, 7, 11], [0, 6, 10, 13]]
+BELL_LINE = [2, None, 1, 0, None, 2, 1, None]
+
+
+def eight08(m, dur, glide_from=None, level=1.0):
+    """Basse 808 : sinus saturé, avec glissando depuis la note précédente."""
+    t = tl(dur)
+    f1 = mtof(m)
+    f = np.full_like(t, f1)
+    if glide_from is not None:
+        f0 = mtof(glide_from)
+        g = np.clip(t / 0.09, 0, 1)
+        f = f0 + (f1 - f0) * (1 - (1 - g) ** 2)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    v = np.sin(ph) + 0.15 * np.sin(2 * ph)
+    a = np.minimum(1, t / 0.004) * np.exp(-t * 0.9) * np.clip((dur - t) / 0.03, 0, 1)
+    return np.tanh(v * a * 2.4) * 0.42 * level
+
+
+def trap_hat(level=1.0):
+    t = tl(0.045)
+    return filt(noise(0.045), "highpass", 8000) * np.exp(-t * 110) * 0.3 * level
+
+
+def rim(level=1.0):
+    t = tl(0.08)
+    v = np.sin(2 * np.pi * 1700 * t) * np.exp(-t * 90) + filt(noise(0.08), "bp", (2000, 6000)) * np.exp(-t * 120) * 0.5
+    return v * 0.25 * level
+
+
+def piano(notes, dur, level=1.0, lp=6000):
+    t = tl(dur)
+    out = np.zeros_like(t)
+    for m in notes:
+        f = mtof(m)
+        for k in range(1, 9):
+            out += np.sin(2 * np.pi * k * f * t * (1 + 0.0004 * k * k)) / (k**1.5) * np.exp(-t * (0.9 + k * 0.7))
+    out = filt(out, "lowpass", lp)
+    return out * np.minimum(1, t / 0.004) * np.clip((dur - t) / 0.08, 0, 1) * 0.12 * level
+
+
+def trap_chord_at(t):
+    return TRAP_CHORDS[int(np.floor((t + 1e-6 - OPEN) / BAR)) % 4]
+
+
+def music_trap():
+    N = secs(END)
+    drums = np.zeros((N, 2))
+    low = np.zeros((N, 2))  # 808
+    mel = np.zeros((N, 2))  # piano, cloche, nappe
+    kicks = []
+
+    def k_at(tb, lvl=1.0):
+        add(drums, kick(lvl), tb)
+        kicks.append(tb)
+
+    # intro : piano filtré + cloche, montée vers l'ouverture
+    for i, b in enumerate((0.0, 1.0, 2.0)):
+        notes, _ = TRAP_CHORDS[0] if i < 2 else TRAP_CHORDS[3]
+        add(mel, filt(piano(notes, 1.1, 0.8), "lowpass", 1200), b)
+    for i in range(6):
+        idx = BELL_LINE[i]
+        if idx is not None:
+            add(mel, filt(bell(mtof(TRAP_CHORDS[0][0][idx] + 24), 1.2, 0.5), "lowpass", 2500), 0.25 + i * 0.25)
+    add(drums, reverb(sweep_noise(1.2, 400, 7000, lambda x: x**1.6) * env_peak(1.2, 0.97, 2, 1) * 0.4, 0.3), 1.8)
+    for i in range(8):
+        add(drums, trap_hat(0.3 + 0.08 * i), 2.5 + i * 0.0625)
+
+    def section(s0, s1, kind):
+        b = s0
+        bar_i = 0
+        prev_root = None
+        while b < s1 - 1e-6:
+            notes, root = trap_chord_at(b)
+            bl = min(BAR, s1 - b)
+            lp = {"a": 4500, "b": 6000, "drop": 9000, "break": 900, "soft": 1500}[kind]
+            # piano sur le premier temps, cloche en croches
+            add(mel, piano(notes + [notes[0] + 12], bl + 0.3, 1.0 if kind != "soft" else 0.8, lp), b)
+            if kind == "drop":
+                add(mel, pad([n + 12 for n in notes], bl, 2500, 0.8), b)
+            for i, idx in enumerate(BELL_LINE):
+                if idx is None or (kind == "a" and i % 4 == 3):
+                    continue
+                bv = bell(mtof(notes[idx] + 24), 1.0, 0.55 if kind != "drop" else 0.7)
+                if kind in ("break", "soft"):
+                    bv = filt(bv, "lowpass", 2200)
+                add(mel, stereo(bv, 0.3 if i % 2 else -0.3), b + i * 2 * STEP)
+            if kind in ("a", "b", "drop"):
+                pat = KICK_PATTERNS[bar_i % len(KICK_PATTERNS)]
+                for j, st in enumerate(pat):
+                    tb = b + st * STEP
+                    k_at(tb, 1.0)
+                    nxt = pat[j + 1] * STEP if j + 1 < len(pat) else BAR
+                    m8 = root + (12 if (kind == "drop" and j == len(pat) - 1) else 0)
+                    add(low, eight08(m8, nxt - st * STEP, prev_root if j == 0 and prev_root and prev_root != root else None), tb)
+                    prev_root = m8
+                for st in (4, 12):
+                    add(drums, clap(1.0), b + st * STEP)
+                    add(drums, snare(0.5), b + st * STEP)
+                # charlestons : croches, puis doubles et rafales (triolets / triples croches)
+                for beat in range(4):
+                    tb = b + beat * BEAT
+                    roll = (kind != "a" and beat in (1, 3)) or (kind == "a" and beat == 3 and bar_i % 2 == 1)
+                    if roll:
+                        div = 6 if (bar_i + beat) % 2 else 8
+                        for r in range(div):
+                            add(drums, stereo(trap_hat(0.55 + 0.45 * r / div), 0.15), tb + r * BEAT / div)
+                    else:
+                        sub = 2 if kind == "a" else 4
+                        for r in range(sub):
+                            add(drums, stereo(trap_hat(1.0 if r == 0 else 0.6), -0.1), tb + r * BEAT / sub)
+                if kind in ("b", "drop"):
+                    add(drums, rim(0.8), b + 14 * STEP)
+            elif kind == "break":
+                add(low, filt(eight08(root, bl, None, 0.6), "lowpass", 200), b)
+                k_at(b, 0.6)
+            b += BAR
+            bar_i += 1
+
+    section(OPEN, 11.0, "a")
+    section(11.0, 17.0, "b")
+    # montée : 808 coupée, charlestons qui accélèrent, caisse claire en roulement
+    for b in (17.0, 18.0):
+        notes, _ = TRAP_CHORDS[2] if b == 17.0 else TRAP_CHORDS[3]
+        add(mel, filt(piano(notes, 1.0, 1.0), "highpass", 400), b)
+    t = 17.0
+    while t < WALL - 0.16:
+        rate = 0.125 if t < 18.0 else 0.0625 if t < 18.5 else 0.04167
+        add(drums, trap_hat(0.5 + 0.5 * (t - 17) / 1.85), t)
+        t += rate
+    t = 17.5
+    while t < WALL - 0.16:
+        rate = 0.25 if t < 18.0 else 0.125 if t < 18.5 else 0.0625
+        add(drums, snare(0.3 + 0.7 * (t - 17.5) / 1.35), t)
+        t += rate
+    add(drums, reverb(sweep_noise(1.9, 300, 8000, lambda x: x**1.6) * env_peak(1.9, 0.97, 2.2, 1) * 0.5, 0.3), 17.0)
+
+    section(WALL, FINAL, "drop")
+    add(drums, crash(), WALL)
+    add(drums, boom(1.1), WALL)
+    section(FINAL, CLOSE, "break")
+    section(CLOSE, YEARVIEW, "soft")
+    add(drums, reverb(sweep_noise(0.9, 500, 7000, lambda x: x**2) * env_peak(0.9, 0.98, 2.5, 1) * 0.4, 0.3), YEARVIEW - 0.9)
+
+    # « 2027 » : 808 longue, crash, accord, puis tout s'éteint
+    notes, root = TRAP_CHORDS[0]
+    add(drums, crash(), YEARVIEW)
+    add(drums, boom(0.9), YEARVIEW)
+    k_at(YEARVIEW, 1.1)
+    add(low, eight08(root, END - YEARVIEW, None, 1.0) * np.clip(1 - (tl(END - YEARVIEW) - 0.8) / 1.6, 0, 1), YEARVIEW)
+    tail = END - YEARVIEW
+    add(mel, piano(notes + [notes[0] + 12, notes[2] + 12], tail, 1.2) * np.clip(1 - (tl(tail) - 1.0) / 1.5, 0, 1), YEARVIEW)
+    add(mel, reverb(bell(mtof(notes[0] + 24), 2.5, 0.8), 0.5), YEARVIEW)
+
+    duck = np.ones(N)
+    tt = np.arange(N) / SR
+    for k in kicks:
+        i = secs(k)
+        j = min(N, i + secs(0.25))
+        duck[i:j] = np.minimum(duck[i:j], 1 - 0.35 * np.exp(-(tt[i:j] - k) / 0.08))
+    mel *= duck[:, None]
+
+    lift = np.ones(N)
+    lift[secs(WALL) : secs(FINAL)] = 1.12
+    mix = (drums * 0.9 + low * 1.0 + reverb(mel, 0.3)) * lift[:, None]
+    return np.tanh(mix * 1.1)
+
+
 # ---------------------------------------------------------------- bruitages
 def whoosh(dur, f0, f1, f2, peak=0.55, pan_from=-0.6, pan_to=0.6, level=1.0):
     """Souffle : la fréquence monte de f0 à f1 jusqu'au pic, puis redescend vers f2."""
@@ -496,7 +675,10 @@ def main():
     os.makedirs(os.path.join(ROOT, "public", "music"), exist_ok=True)
     os.makedirs(os.path.join(ROOT, "public", "sfx"), exist_ok=True)
 
-    m = music()
+    import sys
+
+    style = sys.argv[1] if len(sys.argv) > 1 else "rap"
+    m = music_trap() if style == "rap" else music()
     tmp = os.path.join(ROOT, "public", "music", "demo.wav")
     write_wav(tmp, norm(m, 0.89))
     subprocess.run(

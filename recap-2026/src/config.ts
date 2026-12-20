@@ -106,7 +106,7 @@ export const CALENDAR = {
 // ------------------------------------------------------------
 export const MUSIC = {
   /** Chemin relatif à public/, ex. "music/track.mp3". null = vidéo muette.
-   *  "music/demo.mp3" = musique de démo pop/dance composée pour ce montage (120 BPM).
+   *  "music/demo.mp3" = instru rap/trap de démo composée pour ce montage (120 BPM, sans paroles).
    *  Pour poster avec un son de la bibliothèque Instagram/TikTok : `npm run render -- --no-music`. */
   src: "music/demo.mp3" as string | null,
   /** Début de l'extrait dans le morceau, en secondes. */
