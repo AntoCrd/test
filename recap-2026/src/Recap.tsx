@@ -1,12 +1,13 @@
 import React from "react";
 import { AbsoluteFill, Audio, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { COLORS, FONT_FAMILY, MUSIC, TIMELINE } from "./config";
+import { COLORS, FONT_FAMILY, GRADE, MUSIC, TIMELINE } from "./config";
 import { Format, LAYOUTS } from "./layout";
 import { easeInOut, prog } from "./lib/anim";
+import { barHeight, Bars } from "./components/Bars";
 import { Calendar } from "./scenes/Calendar";
-import { Lock, loopProgress } from "./scenes/Lock";
-import { Viewer } from "./scenes/Viewer";
-import { BestOf, Wall } from "./scenes/Wall";
+import { Film } from "./scenes/Film";
+import { Midnight } from "./scenes/Midnight";
+import { Grain } from "./components/Texture";
 
 export type RecapProps = { format: Format };
 
@@ -17,7 +18,9 @@ export const Recap: React.FC<RecapProps> = ({ format }) => {
   const t = frame / fps;
   const T = TIMELINE;
 
-  const loopIn = loopProgress(t);
+  const bar = barHeight(L, t, fps);
+  // boucle : retour en fondu sur la toute première image
+  const loopIn = prog(t, T.outro + 0.9, T.end - 0.3, easeInOut);
 
   return (
     <AbsoluteFill style={{ background: COLORS.background, fontFamily: FONT_FAMILY, WebkitFontSmoothing: "antialiased" }}>
@@ -34,12 +37,14 @@ export const Recap: React.FC<RecapProps> = ({ format }) => {
           }
         />
       )}
-      {t < T.photos + 0.85 && <Calendar L={L} t={t} fps={fps} />}
-      {t >= T.photos && t < T.bestOf && <Viewer L={L} t={t} fps={fps} />}
-      {t >= T.bestOf && t < T.wall && <BestOf L={L} t={t} fps={fps} />}
-      {t >= T.wall && t < T.lock + 0.75 && <Wall L={L} t={t} fps={fps} />}
-      {t >= T.lock + 0.7 && t < T.end && loopIn < 1 && <Lock L={L} t={t} fps={fps} />}
-      {/* boucle : retour en fondu sur la toute première image */}
+      {t < T.open + 1 && <Calendar L={L} t={t} fps={fps} />}
+      {t >= T.open && t < T.midnight && <Film L={L} t={t} fps={fps} />}
+      {t >= T.midnight && t < T.outro + 0.75 && <Midnight L={L} t={t} fps={fps} />}
+
+      {/* pendant le film, les bandes sont dessinées par la scène, sous les légendes */}
+      {(t < T.open || t >= T.midnight) && <Bars L={L} h={bar} />}
+      {t >= T.open && GRADE.grain > 0 && <Grain W={L.W} H={L.H} frame={frame} fps={fps} />}
+
       {loopIn > 0 && (
         <AbsoluteFill style={{ opacity: loopIn }}>
           <Calendar L={L} t={0} fps={fps} />

@@ -4,65 +4,52 @@ import { PHOTOS, PhotoDef, PhotoId } from "../config";
 import { NOT_FOR_LARGE } from "../photo-report.generated";
 import { rng } from "../lib/anim";
 
-/** Visuel de remplacement : paysage plat aux tons doux, tant qu'aucune photo n'est fournie. */
+const mix = (hex: string, to: string, k: number) => {
+  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [a, b] = [p(hex), p(to)];
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(",")})`;
+};
+
+/**
+ * Visuel de remplacement « plan défocalisé » : halos de lumière flous et bokeh
+ * sur fond sombre, en attendant les vraies photos.
+ */
 const Placeholder: React.FC<{ def: PhotoDef["placeholder"] }> = ({ def }) => {
   const r = rng(def.seed);
   const [sky, back, front, sun] = def.colors;
-  const sunX = 220 + r() * 560;
-  const sunY = 210 + r() * 160;
-  const sunR = 70 + r() * 40;
-  const shapes: React.ReactNode[] = [];
-
-  if (def.kind === "hills") {
-    const a = 560 + r() * 80;
-    const b = 480 + r() * 120;
-    const c = 600 + r() * 80;
-    shapes.push(
-      <path key="b" d={`M0,${a} C300,${b - 60} 620,${b + 40} 1000,${c - 80} L1000,1000 L0,1000Z`} fill={back} />,
-      <path key="f" d={`M0,${c + 120} C260,${c + 20} 560,${a + 200} 1000,${b + 180} L1000,1000 L0,1000Z`} fill={front} />,
-    );
-  } else if (def.kind === "mountain") {
-    const p1 = 250 + r() * 200;
-    const p2 = 600 + r() * 200;
-    const h1 = 330 + r() * 80;
-    const h2 = 400 + r() * 80;
-    shapes.push(
-      <path key="m1" d={`M${p1 - 420},820 L${p1},${h1} L${p1 + 420},820Z`} fill={back} />,
-      <path key="s1" d={`M${p1 - 72},${h1 + 70} L${p1},${h1} L${p1 + 72},${h1 + 70} L${p1 + 30},${h1 + 58} L${p1},${h1 + 80} L${p1 - 34},${h1 + 56}Z`} fill={sun} opacity={0.9} />,
-      <path key="m2" d={`M${p2 - 380},860 L${p2},${h2} L${p2 + 380},860Z`} fill={front} />,
-      <rect key="g" x={0} y={800} width={1000} height={200} fill={front} />,
-    );
-  } else if (def.kind === "sea") {
-    shapes.push(
-      <rect key="sea" x={0} y={610} width={1000} height={390} fill={back} />,
-      <path key="isl" d={`M${100 + r() * 300},612 q90,-46 200,0Z`} fill={front} />,
-      ...[0, 1, 2, 3].map((i) => (
-        <rect key={`r${i}`} x={sunX - (90 - i * 18)} y={650 + i * 60} width={(90 - i * 18) * 2} height={12} rx={6} fill={sun} opacity={0.65} />
-      )),
-      <rect key="shore" x={0} y={900} width={1000} height={100} fill={front} opacity={0.55} />,
-    );
-  } else {
-    let x = -20;
-    while (x < 1000) {
-      const w = 70 + r() * 80;
-      const h = 260 + r() * 260;
-      shapes.push(<rect key={`b${x}`} x={x} y={860 - h} width={w - 8} height={h + 140} fill={back} />);
-      x += w;
-    }
-    x = -40;
-    while (x < 1000) {
-      const w = 90 + r() * 110;
-      const h = 120 + r() * 200;
-      shapes.push(<rect key={`f${x}`} x={x} y={900 - h} width={w - 6} height={h + 100} fill={front} />);
-      x += w;
-    }
-  }
-
+  const base = mix(front, "#000000", 0.72);
+  const sunX = 200 + r() * 600;
+  const sunY = def.kind === "sea" ? 480 + r() * 80 : 260 + r() * 300;
+  const dots = def.kind === "city" ? 22 : def.kind === "sea" ? 10 : 7;
   return (
     <svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" style={{ width: "100%", height: "100%", display: "block" }}>
-      <rect width={1000} height={1000} fill={sky} />
-      <circle cx={sunX} cy={sunY} r={sunR} fill={sun} />
-      {shapes}
+      <defs>
+        <filter id="ph-soft" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="80" />
+        </filter>
+        <filter id="ph-bokeh" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="5" />
+        </filter>
+        <radialGradient id="ph-vig" cx="50%" cy="50%" r="72%">
+          <stop offset="55%" stopColor="#000" stopOpacity="0" />
+          <stop offset="100%" stopColor="#000" stopOpacity="0.75" />
+        </radialGradient>
+      </defs>
+      <rect width={1000} height={1000} fill={base} />
+      <g filter="url(#ph-soft)">
+        <ellipse cx={300 + r() * 400} cy={120} rx={600} ry={260} fill={mix(sky, "#000000", 0.35)} opacity={0.8} />
+        <ellipse cx={r() * 1000} cy={880} rx={520} ry={240} fill={mix(back, "#000000", 0.4)} opacity={0.9} />
+        {def.kind === "sea" && <rect x={-100} y={sunY + 40} width={1200} height={90} fill={sun} opacity={0.35} />}
+        <circle cx={sunX} cy={sunY} r={170 + r() * 60} fill={sun} opacity={0.75} />
+        <circle cx={sunX + (r() - 0.5) * 300} cy={sunY + 160} r={130} fill={mix(back, sun, 0.4)} opacity={0.6} />
+      </g>
+      <g filter="url(#ph-bokeh)">
+        {Array.from({ length: dots }, (_, i) => {
+          const R = 12 + r() * (def.kind === "city" ? 34 : 46);
+          return <circle key={i} cx={r() * 1000} cy={def.kind === "city" ? 300 + r() * 600 : r() * 1000} r={R} fill={i % 3 ? sun : sky} opacity={0.18 + r() * 0.4} />;
+        })}
+      </g>
+      <rect width={1000} height={1000} fill="url(#ph-vig)" />
     </svg>
   );
 };

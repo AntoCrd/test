@@ -48,10 +48,10 @@ export const Calendar: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t
   const last = g.months[11].days;
   const target = g.dayCenter(11, last);
   const targetScreen = { x: target.x, y: target.y - g.scrollEnd };
-  const z = prog(t, SCROLL_END + 0.15, TIMELINE.photos + 0.05, easeInOut);
+  const z = prog(t, SCROLL_END + 0.15, TIMELINE.open + 0.05, easeInOut);
   const cam = { s: lerpScale(1, c.zoom, z), px: lerp(L.W / 2, targetScreen.x, z), py: lerp(L.H / 2, targetScreen.y, z) };
   const today = spr(t, SCROLL_END - 0.05, fps, POP);
-  const fade = prog(t, TIMELINE.photos + 0.55, TIMELINE.photos + 0.8);
+  const fade = prog(t, TIMELINE.open + 0.55, TIMELINE.open + 0.8);
   const filterId = `vblur-${L.W}`;
 
   return (

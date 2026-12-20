@@ -3,9 +3,10 @@
  *  RÉCAP 2026 : TOUT CE QUE TU PEUX MODIFIER EST ICI
  * ============================================================
  *  - Photos     : section PHOTOS (fichiers dans public/photos/)
- *  - Moments    : section MOMENTS (les photos de l'app Photos, avec date et lieu)
- *  - Best-of    : section SCENE_PHOTOS (montage rapide + mur de photos)
- *  - Fin        : section LOCKSCREEN (écran de verrouillage 23:59 → 00:00)
+ *  - Textes     : section FILM (carton d'ouverture, minuit, carton de fin)
+ *  - Plans      : section SHOTS (un plan par mois, avec légende)
+ *  - Montage    : section SCENE_PHOTOS (montage rapide + plan de minuit)
+ *  - Image      : section GRADE (étalonnage, grain, vignettage, bandes cinéma)
  *  - Musique    : section MUSIC (fichier dans public/music/)
  *  - Couleurs   : section COLORS
  *  - Timings    : section TIMELINE (en secondes)
@@ -46,7 +47,7 @@ export const PHOTOS = {
   nov: { src: null, placeholder: { kind: "mountain", colors: ["#E2E1E4", "#B6B3BC", "#8B8794", "#F2EEE8"], seed: 11 } },
   dec: { src: null, placeholder: { kind: "city", colors: ["#DCDDEA", "#A9AAC4", "#76789A", "#F3EAD6"], seed: 12 } },
 
-  // Photos en plus pour le best-of, le mur et le fond d'écran.
+  // Photos en plus pour le montage et le plan de minuit.
   best1: { src: null, placeholder: { kind: "sea", colors: ["#D8EBF2", "#86BCCF", "#5893AA", "#FFF2D6"], seed: 25 } },
   best2: { src: null, placeholder: { kind: "hills", colors: ["#F3E5D6", "#DBAC84", "#AE7752", "#FCEEDB"], seed: 27 } },
   best3: { src: null, placeholder: { kind: "city", colors: ["#E1E2EA", "#B2B4C6", "#80839C", "#F4ECDF"], seed: 22 } },
@@ -56,44 +57,65 @@ export const PHOTOS = {
 export type PhotoId = keyof typeof PHOTOS;
 
 // ------------------------------------------------------------
-//  MOMENTS : la partie "app Photos" (une photo plein écran à la fois).
-//  `date` et `place` s'affichent en haut comme dans l'app.
-//  `favorite: true` fait apparaître le cœur rempli sur cette photo.
-//  Mets-en autant que tu veux : le temps est partagé à parts égales.
+//  TEXTES DU FILM
 // ------------------------------------------------------------
-export const MOMENTS: { photo: PhotoId; date: string; place: string; favorite?: boolean }[] = [
-  { photo: "jan", date: "11 janvier 2026", place: "France" },
-  { photo: "feb", date: "7 février 2026", place: "France" },
-  { photo: "mar", date: "21 mars 2026", place: "France" },
-  { photo: "apr", date: "18 avril 2026", place: "France" },
-  { photo: "may", date: "9 mai 2026", place: "France" },
-  { photo: "jun", date: "20 juin 2026", place: "France" },
-  { photo: "jul", date: "14 juillet 2026", place: "France", favorite: true },
-  { photo: "aug", date: "15 août 2026", place: "France" },
-  { photo: "sep", date: "12 septembre 2026", place: "France" },
-  { photo: "oct", date: "24 octobre 2026", place: "France" },
-  { photo: "nov", date: "28 novembre 2026", place: "France" },
-  { photo: "dec", date: "24 décembre 2026", place: "France" },
-];
-
-// ------------------------------------------------------------
-//  BEST-OF ET MUR DE PHOTOS
-// ------------------------------------------------------------
-export const SCENE_PHOTOS = {
-  /** Montage rapide plein écran (une coupe par beat). La dernière devient une tuile du mur. */
-  bestOf: ["best1", "mar", "best2", "jun", "aug", "best3", "oct", "may", "best4", "sep", "feb", "jul", "nov", "best1", "dec"] as PhotoId[],
-  /** Photos du mur (répétées si besoin pour remplir la grille). */
-  wall: ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "best1", "best2", "best3", "best4"] as PhotoId[],
+export const FILM = {
+  /** Carton d'ouverture, sur le premier plan. */
+  presents: "TON NOM PRÉSENTE",
+  title: "2026",
+  tagline: "UNE ANNÉE EN FRANCE",
+  /** Minuit : l'heure roule de 23:59 à 00:00. */
+  before: { date: "31 DÉCEMBRE 2026", time: "23:59" },
+  after: { date: "1ER JANVIER 2027", time: "00:00" },
+  /** Carton de fin. */
+  endTitle: "2027",
+  endLine: "À SUIVRE",
+  credit: "TON NOM",
 };
 
 // ------------------------------------------------------------
-//  FIN : écran de verrouillage. L'heure passe de 23:59 à 00:00.
+//  PLANS : un plan par mois (ou ce que tu veux), dans l'ordre.
+//  `caption` s'affiche en bas du cadre en serif, `place` en petit.
+//  Le premier plan porte le carton d'ouverture et dure plus longtemps.
 // ------------------------------------------------------------
-export const LOCKSCREEN = {
-  /** Photo du fond d'écran (on zoome dessus depuis le mur). */
-  wallpaper: "best1" as PhotoId,
-  before: { date: "jeudi 31 décembre", time: "23:59" },
-  after: { date: "vendredi 1 janvier", time: "00:00" },
+export const SHOTS: { photo: PhotoId; caption: string; place: string }[] = [
+  { photo: "jan", caption: "Janvier", place: "France" },
+  { photo: "feb", caption: "Février", place: "France" },
+  { photo: "mar", caption: "Mars", place: "France" },
+  { photo: "apr", caption: "Avril", place: "France" },
+  { photo: "may", caption: "Mai", place: "France" },
+  { photo: "jun", caption: "Juin", place: "France" },
+  { photo: "jul", caption: "Juillet", place: "France" },
+  { photo: "aug", caption: "Août", place: "France" },
+  { photo: "sep", caption: "Septembre", place: "France" },
+  { photo: "oct", caption: "Octobre", place: "France" },
+  { photo: "nov", caption: "Novembre", place: "France" },
+  { photo: "dec", caption: "Décembre", place: "France" },
+];
+
+// ------------------------------------------------------------
+//  MONTAGE FINAL ET PLAN DE MINUIT
+// ------------------------------------------------------------
+export const SCENE_PHOTOS = {
+  /** Montage rapide (une coupe par beat), juste avant minuit. */
+  montage: ["best1", "mar", "best2", "jun", "aug", "best3", "oct", "may", "best4", "sep", "feb", "jul", "nov", "best1", "dec"] as PhotoId[],
+  /** Plan de fond pendant minuit et le carton de fin (idéalement une photo de nuit). */
+  midnight: "best3" as PhotoId,
+};
+
+// ------------------------------------------------------------
+//  ÉTALONNAGE ET TEXTURE (appliqués aux photos)
+// ------------------------------------------------------------
+export const GRADE = {
+  contrast: 1.06,
+  saturation: 0.9,
+  brightness: 0.97,
+  /** Grain argentique (0 = aucun). */
+  grain: 0.09,
+  /** Vignettage (0 = aucun). */
+  vignette: 0.45,
+  /** Bandes noires cinéma (true = format scope 2.39:1 en horizontal, 4:5 en vertical). */
+  letterbox: true,
 };
 
 // ------------------------------------------------------------
@@ -124,28 +146,29 @@ export const MUSIC = {
 // ------------------------------------------------------------
 export const COLORS = {
   background: "#000000",
-  surface: "#1C1C1E", // gris iOS sombre
-  text: "#FFFFFF",
+  surface: "#1C1C1E",
+  text: "#F5F2EC", // blanc légèrement chaud, plus "pellicule"
   secondary: "#8E8E93",
   separator: "#2C2C2E",
   today: "#FFFFFF", // rond du 31 décembre
-  accent: "#0A84FF", // bleu iOS (bouton "Modifier")
 };
 
 export const FONT_FAMILY = `"Inter", -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif`;
+export const SERIF = `"Instrument Serif", "Times New Roman", serif`;
 
 // ------------------------------------------------------------
 //  TIMELINE (secondes). Chaque valeur = début de la scène.
 // ------------------------------------------------------------
 export const TIMELINE = {
   fps: 60,
-  calendar: 0, // le calendrier défile de janvier au 31 décembre
-  photos: 3.0, // le 31 s'ouvre sur l'app Photos ; on fait défiler les moments
-  bestOf: 15.2, // montage rapide plein écran
-  wall: 18.0, // dézoom sur le mur de photos
-  lock: 20.2, // zoom sur le fond d'écran -> écran de verrouillage
-  newYear: 24.6, // 23:59 -> 00:00
-  outro: 28.3, // déverrouillage puis retour au calendrier (boucle)
+  calendar: 0, // le calendrier défile jusqu'au 31 décembre
+  open: 3.0, // le 31 s'ouvre sur le premier plan + carton "2026"
+  shots: 6.0, // un plan par mois
+  montage: 15.8, // montage rapide sur les beats
+  midnight: 19.0, // noir, puis 23:59
+  newYear: 22.6, // 23:59 -> 00:00
+  endCard: 24.8, // "2027 · À suivre"
+  outro: 28.4, // fondu au noir puis retour au calendrier (boucle)
   end: 30.0,
 };
 
@@ -154,11 +177,11 @@ export const TIMELINE = {
 //  Par défaut, coupes régulières. Si `npm run beats` a analysé la musique,
 //  chaque coupe est déplacée sur le beat le plus proche (snapToBeats).
 //  Tu peux aussi forcer tes propres instants (en secondes) :
-//    momentCuts: [3.0, 4.0, ...]  (une valeur par moment)
-//    bestOfCuts: [15.2, 15.4, ...] (une valeur par photo du best-of)
+//    shotCuts: [5.4, 6.3, ...]     (un instant par plan, à partir du 2e)
+//    montageCuts: [15.8, 16.0, ...] (un instant par photo du montage)
 // ------------------------------------------------------------
 export const CUTS = {
   snapToBeats: true,
-  momentCuts: null as number[] | null,
-  bestOfCuts: null as number[] | null,
+  shotCuts: null as number[] | null,
+  montageCuts: null as number[] | null,
 };
