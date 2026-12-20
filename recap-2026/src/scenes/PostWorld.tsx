@@ -88,7 +88,7 @@ export const PostWorld: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, 
   const p0 = TIMELINE.post;
   const ui = (delay: number) => {
     const p = spr(t, p0 + delay, fps, SOFT);
-    return { opacity: clamp01(p * 1.2), transform: `translateY(${(1 - p) * 24}px)` };
+    return { opacity: clamp01(p * 1.2), transform: `translateY(${(1 - p) * 24}px)`, filter: p < 0.98 ? `blur(${(1 - p) * 12}px)` : undefined };
   };
   const hl = prog(t, p0 + 1.6, p0 + 2.1, easeInOut);
   const like = spr(t, p0 + 2.6, fps, POP);

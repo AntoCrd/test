@@ -1,12 +1,12 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
-import { COLORS, LOCATIONS, MONTHS, PhotoId, SCENE_PHOTOS, TIMELINE } from "../config";
+import { COLORS, CHAPTERS, MONTHS, PhotoId, SCENE_PHOTOS, TIMELINE } from "../config";
 import type { Layout, Rect } from "../layout";
 import { Highlight } from "../components/Highlight";
-import { Bookmark } from "../components/Icons";
+import { Heart } from "../components/Icons";
 import { Photo, PhotoSequence } from "../components/Photo";
 import { clamp01, easeInOut, lerp, lerpRect, POP, prog, rectStyle, SNAPPY, SOFT, spr } from "../lib/anim";
-import { indexAt, LOCATION_SEGMENTS, MONTH_CUTS } from "../lib/timeline";
+import { indexAt, CHAPTER_SEGMENTS, MONTH_CUTS } from "../lib/timeline";
 import { calGeometry } from "./Calendar";
 
 const SHADOW = "0 30px 80px rgba(0,0,0,0.16), 0 6px 20px rgba(0,0,0,0.07)";
@@ -20,7 +20,7 @@ const heroState = (L: Layout, t: number, fps: number) => {
   const pop: Rect = { x: L.W / 2 - L.pop.w / 2, y: L.H / 2 - L.pop.h / 2, w: L.pop.w, h: L.pop.h };
   const p1 = spr(t, TIMELINE.pop, fps, POP);
   const p2 = spr(t, TIMELINE.pop + 0.85, fps, { damping: 22, stiffness: 90 });
-  const p3 = spr(t, TIMELINE.locations, fps, { damping: 24, stiffness: 110 });
+  const p3 = spr(t, TIMELINE.chapters, fps, { damping: 24, stiffness: 110 });
   let rect = lerpRect(start, pop, p1);
   let rot = lerp(-16, -4, p1);
   let radius = lerp(startD / 2, 30, clamp01(p1 * 1.6));
@@ -34,7 +34,7 @@ const heroState = (L: Layout, t: number, fps: number) => {
 const MonthPanel: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fps }) => {
   const m = L.months;
   const enter = spr(t, TIMELINE.pop + 1.05, fps, SOFT);
-  const exit = spr(t, TIMELINE.locations - 0.1, fps, SOFT);
+  const exit = spr(t, TIMELINE.chapters - 0.1, fps, SOFT);
   const k = Math.max(0, indexAt(MONTH_CUTS, t));
   const pk = k === 0 ? 1 : spr(t, MONTH_CUTS[k], fps, SNAPPY);
   const pos = k === 0 ? 0 : lerp(k - 1, k, pk);
@@ -125,48 +125,69 @@ const MonthPanel: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fps
   );
 };
 
-const LocationText: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fps }) => {
+/** Apparition façon keynote : montée + flou qui se dissipe. */
+const reveal = (p: number, exit: number): React.CSSProperties => ({
+  opacity: clamp01(p * 1.4) * (1 - exit),
+  transform: `translateY(${(1 - p) * 46 - exit * 46}px)`,
+  filter: p < 0.98 || exit > 0.02 ? `blur(${Math.max(0, 1 - p) * 14 + exit * 14}px)` : undefined,
+});
+
+const ChapterText: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fps }) => {
   const lo = L.location;
+  const avail = L.W - lo.textX - (L.W - lo.textX > 900 ? 72 : 64);
+  const start = TIMELINE.chapters + 0.35;
+  const bars = spr(t, start - 0.05, fps, SOFT) * (1 - prog(t, TIMELINE.mosaic, TIMELINE.mosaic + 0.3));
   return (
     <>
-      {LOCATIONS.map((loc, i) => {
-        const seg = LOCATION_SEGMENTS[i];
-        const last = i === LOCATIONS.length - 1;
-        const t0 = seg.start + (i === 0 ? 0.35 : 0.12);
-        if (t < t0 - 0.01 || (!last && t > seg.end + 0.01)) return null;
-        const exit = last ? 0 : prog(t, seg.end - 0.22, seg.end, easeInOut);
-        const avail = L.W - lo.textX - (L.W - lo.textX > 900 ? 72 : 64);
-        const size = Math.min(lo.titleSize, avail / (loc.title.length * 0.6));
-        const item = (delay: number) => {
-          const p = spr(t, t0 + delay, fps, { damping: 20, stiffness: 140 });
-          return { opacity: clamp01(p * 1.3) * (1 - exit), transform: `translateY(${(1 - p) * 50 - exit * 40}px)` };
-        };
-        const hl = prog(t, t0 + 0.5, t0 + 0.95, easeInOut);
+      {/* barres de progression des chapitres (façon Souvenirs) */}
+      {CHAPTERS.length > 1 && (
+        <div style={{ position: "absolute", left: lo.textX, top: lo.textY - (L.months.mode === "strip" ? 34 : 64), width: Math.min(avail, 420), display: "flex", gap: 10, opacity: bars }}>
+          {CHAPTER_SEGMENTS.map((seg, i) => {
+            const f = prog(t, i === 0 ? start : seg.start, seg.end, (n) => n);
+            return (
+              <div key={i} style={{ flex: 1, height: 8, borderRadius: 4, background: "rgba(0,0,0,0.1)", overflow: "hidden" }}>
+                <div style={{ width: `${f * 100}%`, height: "100%", background: COLORS.text }} />
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {CHAPTERS.map((ch, i) => {
+        const seg = CHAPTER_SEGMENTS[i];
+        const last = i === CHAPTERS.length - 1;
+        const t0 = i === 0 ? start : seg.start - 0.04;
+        if (t < t0 - 0.01 || (!last && t > seg.end + 0.2)) return null;
+        const exit = last ? 0 : prog(t, seg.end - 0.16, seg.end + 0.14, easeInOut);
+        const size = Math.min(lo.titleSize, avail / (ch.title.length * 0.6));
+        const item = (delay: number) => reveal(spr(t, t0 + delay, fps, { damping: 22, stiffness: 150 }), exit);
+        const hl = prog(t, t0 + 0.2, t0 + 0.52, easeInOut);
         return (
           <div key={i} style={{ position: "absolute", left: lo.textX, top: lo.textY, width: avail }}>
             <div style={{ fontSize: size, fontWeight: 780, letterSpacing: -size * 0.04, lineHeight: 1.05, color: COLORS.text, ...item(0) }}>
-              <Highlight progress={hl}>{loc.title}</Highlight>
+              <Highlight progress={hl}>{ch.title}</Highlight>
             </div>
-            <div style={{ marginTop: 18, fontSize: lo.subtitleSize, fontWeight: 500, color: COLORS.secondary, ...item(0.08) }}>{loc.subtitle}</div>
-            <div style={{ marginTop: 34, ...item(0.16) }}>
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 12,
-                  padding: `${lo.badgeSize * 0.36}px ${lo.badgeSize * 0.7}px ${lo.badgeSize * 0.36}px ${lo.badgeSize * 0.5}px`,
-                  borderRadius: 999,
-                  background: COLORS.surface,
-                  boxShadow: "0 4px 14px rgba(0,0,0,0.08)",
-                  fontSize: lo.badgeSize,
-                  fontWeight: 600,
-                  color: COLORS.text,
-                }}
-              >
-                <Bookmark size={lo.badgeSize * 1.05} color={COLORS.red} />
-                {loc.badge}
-              </span>
-            </div>
+            <div style={{ marginTop: 18, fontSize: lo.subtitleSize, fontWeight: 500, color: COLORS.secondary, ...item(0.06) }}>{ch.subtitle}</div>
+            {ch.badge && (
+              <div style={{ marginTop: 34, ...item(0.12) }}>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 12,
+                    padding: `${lo.badgeSize * 0.36}px ${lo.badgeSize * 0.7}px ${lo.badgeSize * 0.36}px ${lo.badgeSize * 0.5}px`,
+                    borderRadius: 999,
+                    background: COLORS.surface,
+                    boxShadow: "0 4px 14px rgba(0,0,0,0.08)",
+                    fontSize: lo.badgeSize,
+                    fontWeight: 600,
+                    color: COLORS.text,
+                  }}
+                >
+                  <Heart size={lo.badgeSize * 1.05} color={COLORS.red} fill={COLORS.red} />
+                  {ch.badge}
+                </span>
+              </div>
+            )}
           </div>
         );
       })}
@@ -180,15 +201,15 @@ export const Library: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t,
   const out = prog(t, TIMELINE.mosaic + 0.1, TIMELINE.mosaic + 0.55);
   const redCover = 1 - prog(t, TIMELINE.pop, TIMELINE.pop + 0.3);
 
-  const ids: PhotoId[] = [SCENE_PHOTOS.pop, ...MONTHS.map((m) => m.photo), ...LOCATIONS.flatMap((l) => l.photos)];
-  const cuts = [-1, ...MONTH_CUTS, ...LOCATION_SEGMENTS.flatMap((s) => s.photoCuts)];
+  const ids: PhotoId[] = [SCENE_PHOTOS.pop, ...MONTHS.map((m) => m.photo), ...CHAPTERS.flatMap((l) => l.photos)];
+  const cuts = [-1, ...MONTH_CUTS, ...CHAPTER_SEGMENTS.flatMap((s) => s.photoCuts)];
   const k = Math.max(0, indexAt(MONTH_CUTS, t));
-  const chip = prog(t, TIMELINE.months, TIMELINE.months + 0.4) * (1 - prog(t, TIMELINE.locations - 0.2, TIMELINE.locations + 0.1));
+  const chip = prog(t, TIMELINE.months, TIMELINE.months + 0.4) * (1 - prog(t, TIMELINE.chapters - 0.2, TIMELINE.chapters + 0.1));
 
   return (
     <AbsoluteFill style={{ opacity: 1 - out, filter: blur > 0 ? `blur(${blur * 34}px)` : undefined }}>
-      {t < TIMELINE.locations + 0.6 && <MonthPanel L={L} t={t} fps={fps} />}
-      {t >= TIMELINE.locations && <LocationText L={L} t={t} fps={fps} />}
+      {t < TIMELINE.chapters + 0.6 && <MonthPanel L={L} t={t} fps={fps} />}
+      {t >= TIMELINE.chapters && <ChapterText L={L} t={t} fps={fps} />}
       <div
         style={{
           ...rectStyle(rect),

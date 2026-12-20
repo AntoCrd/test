@@ -4,7 +4,7 @@
  * ============================================================
  *  - Photos     : section PHOTOS (fichiers dans public/photos/)
  *  - Mois       : section MONTHS
- *  - Lieux      : section LOCATIONS (autant que tu veux)
+ *  - Chapitres  : section CHAPTERS (les saisons, ou ce que tu veux)
  *  - Post final : section POST
  *  - Musique    : section MUSIC (fichier dans public/music/)
  *  - Couleurs   : section COLORS
@@ -46,11 +46,15 @@ export const PHOTOS = {
   nov: { src: null, placeholder: { kind: "mountain", colors: ["#E2E1E4", "#B6B3BC", "#8B8794", "#F2EEE8"], seed: 11 } },
   dec: { src: null, placeholder: { kind: "city", colors: ["#DCDDEA", "#A9AAC4", "#76789A", "#F3EAD6"], seed: 12 } },
 
-  tokyo1: { src: null, placeholder: { kind: "city", colors: ["#E9E1EA", "#BDA9C2", "#86708E", "#FBE7DA"], seed: 21 } },
-  tokyo2: { src: null, placeholder: { kind: "city", colors: ["#DDE3EF", "#A3B0CB", "#6E7CA0", "#F6EBD8"], seed: 22 } },
-  tokyo3: { src: null, placeholder: { kind: "mountain", colors: ["#E6E9EE", "#B7C0CC", "#87929F", "#FAF1E4"], seed: 23 } },
-  lisbon1: { src: null, placeholder: { kind: "sea", colors: ["#F4E6D6", "#D9B691", "#AE8761", "#FFF3DE"], seed: 31 } },
-  lisbon2: { src: null, placeholder: { kind: "city", colors: ["#F1E7DC", "#D4BCA2", "#A68B6E", "#FFF2E0"], seed: 32 } },
+  // Photos des chapitres (saisons). Tu peux aussi réutiliser les photos des mois.
+  winter1: { src: null, placeholder: { kind: "mountain", colors: ["#E4EAF0", "#B4C3D1", "#8597A9", "#F8F4EC"], seed: 21 } },
+  winter2: { src: null, placeholder: { kind: "city", colors: ["#E1E2EA", "#B2B4C6", "#80839C", "#F4ECDF"], seed: 22 } },
+  spring1: { src: null, placeholder: { kind: "hills", colors: ["#EAF0E2", "#C3D5AE", "#93AE7C", "#FBF5E1"], seed: 23 } },
+  spring2: { src: null, placeholder: { kind: "hills", colors: ["#F4E8EA", "#DDBFC2", "#B38E92", "#FDF4E6"], seed: 24 } },
+  summer1: { src: null, placeholder: { kind: "sea", colors: ["#D8EBF2", "#86BCCF", "#5893AA", "#FFF2D6"], seed: 25 } },
+  summer2: { src: null, placeholder: { kind: "sea", colors: ["#F6E5D2", "#E5BC93", "#BE8D62", "#FFF6E4"], seed: 26 } },
+  autumn1: { src: null, placeholder: { kind: "hills", colors: ["#F3E5D6", "#DBAC84", "#AE7752", "#FCEEDB"], seed: 27 } },
+  autumn2: { src: null, placeholder: { kind: "city", colors: ["#EEE6DD", "#CDB59C", "#9F8466", "#FAF0E0"], seed: 28 } },
 
   avatar: { src: null, placeholder: { kind: "hills", colors: ["#E7E3DC", "#C4B9A8", "#968773", "#FFF4E2"], seed: 41 } },
 } satisfies Record<string, PhotoDef>;
@@ -76,13 +80,16 @@ export const MONTHS: { label: string; short: string; photo: PhotoId }[] = [
 ];
 
 // ------------------------------------------------------------
-//  LIEUX : enchaînés dans l'ordre entre TIMELINE.locations et TIMELINE.mosaic.
-//  Le temps est partagé à parts égales entre les lieux.
+//  CHAPITRES : cartes enchaînées entre TIMELINE.chapters et TIMELINE.mosaic
+//  (temps réparti à parts égales). Par défaut les 4 saisons, mais tu peux
+//  mettre des lieux ("Bretagne"), des moments ("Le permis"), etc.
+//  Le titre est surligné en jaune. badge: "" pour masquer la pastille.
 // ------------------------------------------------------------
-export const LOCATIONS: { title: string; subtitle: string; badge: string; photos: PhotoId[] }[] = [
-  { title: "Tokyo", subtitle: "Décembre 2026", badge: "Saved", photos: ["tokyo1", "tokyo2", "tokyo3"] },
-  // Exemple d'un 2e lieu : décommente la ligne (pense à garder 2 à 3 photos par lieu)
-  // { title: "Lisbonne", subtitle: "Août 2026", badge: "Saved", photos: ["lisbon1", "lisbon2"] },
+export const CHAPTERS: { title: string; subtitle: string; badge: string; photos: PhotoId[] }[] = [
+  { title: "Hiver", subtitle: "Janvier – Mars", badge: "Favoris", photos: ["winter1", "winter2"] },
+  { title: "Printemps", subtitle: "Avril – Juin", badge: "Favoris", photos: ["spring1", "spring2"] },
+  { title: "Été", subtitle: "Juillet – Septembre", badge: "Favoris", photos: ["summer1", "summer2"] },
+  { title: "Automne", subtitle: "Octobre – Décembre", badge: "Favoris", photos: ["autumn1", "autumn2"] },
 ];
 
 // ------------------------------------------------------------
@@ -96,7 +103,7 @@ export const SCENE_PHOTOS = {
   /** Photo dans le rond, sur la bande orange. */
   circle: "jul" as PhotoId,
   /** Photos de la mosaïque (répétées si besoin pour remplir la grille). */
-  mosaic: ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "tokyo1", "tokyo2", "tokyo3", "lisbon1", "lisbon2"] as PhotoId[],
+  mosaic: ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "winter1", "spring1", "summer1", "autumn1", "winter2", "spring2", "summer2", "autumn2"] as PhotoId[],
 };
 
 // ------------------------------------------------------------
@@ -169,7 +176,7 @@ export const TIMELINE = {
   calendar: 0, // zoom sur le 31 + rond rouge
   pop: 2.0, // la photo sort de la case
   months: 4.0, // défilement des mois
-  locations: 11.0, // carte(s) de lieu
+  chapters: 11.0, // cartes chapitres (saisons)
   mosaic: 15.0, // flou + mosaïque
   contract: 17.0, // la mosaïque devient un point rouge
   title: 19.0, // JAN – DEC / 2026
@@ -192,5 +199,5 @@ export const CUTS = {
   monthsLead: 0.35,
   monthCuts: null as number[] | null,
   /** Instants des changements de photo dans les lieux (sinon répartis). */
-  locationCuts: null as number[] | null,
+  chapterCuts: null as number[] | null,
 };

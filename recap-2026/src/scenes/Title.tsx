@@ -67,6 +67,7 @@ export const Title: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, f
           color: "rgba(255,255,255,0.72)",
           opacity: clamp01(small) * (1 - exit),
           transform: `translateY(${(1 - small) * 24 - exit * 30}px)`,
+          filter: small < 0.98 || exit > 0 ? `blur(${(1 - clamp01(small)) * 12 + exit * 10}px)` : undefined,
         }}
       >
         {TITLE.small}

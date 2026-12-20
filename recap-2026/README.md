@@ -50,8 +50,14 @@ L'avatar du post se règle dans `POST.avatar`.
 
 **Photos trop petites ou floues** : `npm run check-photos` signale toute photo dont le petit côté fait moins de 1080 px, ou dont la netteté est trop faible. Les photos signalées restent dans les vignettes et la mosaïque, mais ne sont plus utilisées en grand (la grande photo garde alors le visuel de remplacement). Le rendu rappelle la liste au démarrage.
 
-### Changer les lieux
-`LOCATIONS` est une liste : chaque lieu a un `title` (surligné en jaune), un `subtitle`, une pastille `badge` et 2 ou 3 `photos`. Les lieux s'enchaînent entre `TIMELINE.locations` et `TIMELINE.mosaic`, avec le temps réparti à parts égales. Pour 3 lieux ou plus, allonge cette plage (et décale les scènes suivantes).
+### Changer les chapitres (saisons)
+`CHAPTERS` est une liste de cartes. Par défaut ce sont les 4 saisons : Hiver, Printemps, Été, Automne. Chaque carte a :
+- un `title`, surligné en jaune (ça peut aussi être un lieu, « Bretagne », ou un moment, « Le permis ») ;
+- un `subtitle` (« Avril – Juin ») ;
+- une pastille `badge` (« Favoris » ; `""` pour la masquer) ;
+- 2 `photos` (`winter1`, `spring2`… ou des photos des mois).
+
+Les cartes s'enchaînent entre `TIMELINE.chapters` et `TIMELINE.mosaic`, avec le temps réparti à parts égales. Des barres de progression façon Souvenirs indiquent le chapitre en cours.
 
 ### Changer les textes
 - `POST` : nom, pseudo, badge vérifié, « à l'instant », texte du post et mot surligné (`highlight`).
@@ -63,8 +69,8 @@ L'avatar du post se règle dans `POST.avatar`.
 `TIMELINE` donne l'instant de début de chaque scène, en secondes. Les animations internes sont relatives à ces repères : décaler `mosaic` de 0,5 s décale toute la scène.
 
 Les coupes de photos sont dans `CUTS` :
-- par défaut, elles sont régulières (12 mois répartis entre `months + monthsLead` et `locations`) ;
-- `monthCuts: [4.3, 4.9, …]` (12 valeurs) ou `locationCuts` pour forcer tes propres instants.
+- par défaut, elles sont régulières (12 mois répartis entre `months + monthsLead` et `chapters`) ;
+- `monthCuts: [4.3, 4.9, …]` (12 valeurs) ou `chapterCuts` pour forcer tes propres instants.
 
 ### Ajouter la musique
 1. Mets le fichier dans `public/music/` (MP3, M4A ou WAV).
@@ -78,7 +84,7 @@ Les coupes de photos sont dans `CUTS` :
 ## Mise en page par format
 `src/layout.ts` contient les positions et tailles propres à chaque format :
 - **vertical** : bande de mois en haut, photos plus grandes et centrées, titres plus gros. Rien d'important dans les 250 px du haut et du bas, sauf la mosaïque, qui est volontairement plein cadre.
-- **horizontal** : barre des mois à gauche et photo à droite, carte de lieu photo à gauche et texte à droite, post en deux colonnes.
+- **horizontal** : barre des mois à gauche et photo à droite, carte de chapitre photo à gauche et texte à droite, post en deux colonnes.
 
 ## Structure
 
@@ -86,7 +92,7 @@ Les coupes de photos sont dans `CUTS` :
 src/config.ts            ← tes données
 src/layout.ts            ← mise en page vertical / horizontal
 src/Recap.tsx            ← enchaînement des scènes + musique
-src/scenes/              ← Calendar, Library (mois + lieux), Mosaic, Title, PostWorld (bande, post, boucle)
+src/scenes/              ← Calendar, Library (mois + chapitres), Mosaic, Title, PostWorld (bande, post, boucle)
 scripts/render.ts        ← rendu des MP4 et des stills
 scripts/beats.ts         ← analyse des beats
 scripts/check-photos.ts  ← contrôle taille/netteté
