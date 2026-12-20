@@ -9,14 +9,14 @@ const SCROLL_START = 0.35;
 const SCROLL_END = 2.55;
 
 /** Géométrie de la liste des 12 mois (coordonnées avant défilement). */
-export const calGeometry = (L: Layout) => {
+export const calGeometry = (L: Layout, year: number = CALENDAR.year) => {
   const c = L.calendar;
   const cellW = (L.W - 2 * c.padX) / 7;
   const titleH = c.monthTitleSize * 1.55;
   const months = CALENDAR.months.map((label, m) => {
-    const first = new Date(CALENDAR.year, m, 1).getDay();
+    const first = new Date(year, m, 1).getDay();
     const offset = CALENDAR.weekStartsOnMonday ? (first + 6) % 7 : first;
-    const days = new Date(CALENDAR.year, m + 1, 0).getDate();
+    const days = new Date(year, m + 1, 0).getDate();
     const rows = Math.ceil((offset + days) / 7);
     return { label, offset, days, rows, height: titleH + rows * c.cellH + c.monthGap, top: 0 };
   });
@@ -37,21 +37,28 @@ export const calGeometry = (L: Layout) => {
 
 const scrollAt = (L: Layout, t: number) => calGeometry(L).scrollEnd * prog(t, SCROLL_START, SCROLL_END, scrollEase);
 
-export const Calendar: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fps }) => {
+/**
+ * Calendrier iOS sombre.
+ * Ouverture : défile de janvier au 31 décembre, puis zoom sur le 31.
+ * Fin (`ending`) : l'année suivante, on part zoomé sur le 1er janvier et on recule.
+ */
+export const Calendar: React.FC<{ L: Layout; t: number; fps: number; ending?: boolean }> = ({ L, t, fps, ending = false }) => {
   const c = L.calendar;
-  const g = calGeometry(L);
-  const S = scrollAt(L, t);
+  const year = ending ? CALENDAR.year + 1 : CALENDAR.year;
+  const g = calGeometry(L, year);
+  const S = ending ? 0 : scrollAt(L, t);
   // flou de mouvement vertical proportionnel à la vitesse de défilement
-  const perFrame = Math.abs(scrollAt(L, t + 0.5 / fps) - scrollAt(L, t - 0.5 / fps));
+  const perFrame = ending ? 0 : Math.abs(scrollAt(L, t + 0.5 / fps) - scrollAt(L, t - 0.5 / fps));
   const motionBlur = Math.min(c.numberSize * 0.2, perFrame * 0.1);
 
-  const last = g.months[11].days;
-  const target = g.dayCenter(11, last);
-  const targetScreen = { x: target.x, y: target.y - g.scrollEnd };
-  const z = prog(t, SCROLL_END + 0.15, TIMELINE.open + 0.05, easeInOut);
+  const target = ending ? g.dayCenter(0, 1) : g.dayCenter(11, g.months[11].days);
+  const targetScreen = { x: target.x, y: target.y - (ending ? 0 : g.scrollEnd) };
+  const z = ending
+    ? 1 - prog(t, TIMELINE.close + 0.55, TIMELINE.close + 2.1, easeInOut)
+    : prog(t, SCROLL_END + 0.15, TIMELINE.open + 0.05, easeInOut);
   const cam = { s: lerpScale(1, c.zoom, z), px: lerp(L.W / 2, targetScreen.x, z), py: lerp(L.H / 2, targetScreen.y, z) };
-  const today = spr(t, SCROLL_END - 0.05, fps, POP);
-  const fade = prog(t, TIMELINE.open + 0.55, TIMELINE.open + 0.8);
+  const today = ending ? 1 - prog(t, TIMELINE.end - 1.35, TIMELINE.end - 0.85, easeInOut) : spr(t, SCROLL_END - 0.05, fps, POP);
+  const fade = ending ? 0 : prog(t, TIMELINE.open + 0.55, TIMELINE.open + 0.8);
   const filterId = `vblur-${L.W}`;
 
   return (
@@ -108,7 +115,7 @@ export const Calendar: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t
                     const d = i + 1;
                     const pt = g.dayCenter(m, d);
                     const col = (mo.offset + i) % 7;
-                    const isToday = m === 11 && d === mo.days;
+                    const isToday = ending ? m === 0 && d === 1 : m === 11 && d === mo.days;
                     return (
                       <React.Fragment key={d}>
                         {isToday && today > 0 && (
@@ -154,7 +161,7 @@ export const Calendar: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t
         <div style={{ position: "absolute", left: 0, top: 0, width: L.W, height: c.listTop - 12, background: COLORS.background }} />
         <div style={{ position: "absolute", left: 0, top: c.listTop - 12, width: L.W, height: 1.5, background: COLORS.separator }} />
         <div style={{ position: "absolute", left: c.padX, top: c.navY, fontSize: c.monthTitleSize * 0.62, fontWeight: 600, color: COLORS.text }}>
-          ‹ {CALENDAR.year}
+          ‹ {year}
         </div>
         <div style={{ position: "absolute", right: c.padX, top: c.navY - 4, display: "flex", gap: c.monthTitleSize * 0.7 }}>
           {[0, 1].map((k) => (

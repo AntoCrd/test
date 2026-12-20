@@ -3,9 +3,8 @@
  *  RÉCAP 2026 : TOUT CE QUE TU PEUX MODIFIER EST ICI
  * ============================================================
  *  - Photos     : section PHOTOS (fichiers dans public/photos/)
- *  - Textes     : section TEXTS (titre, signature, chiffres)
- *  - Cartes     : section CARDS (une carte par mois, avec lieu)
- *  - Montage    : section MONTAGE (photos + cartons façon bande-annonce)
+ *  - Le film    : section SEQUENCE (ordre des photos) et FINAL_PHOTO
+ *  - Transitions: section TRANSITIONS
  *  - Musique    : section MUSIC (fichier dans public/music/)
  *  - Couleurs   : section COLORS
  *  - Timings    : section TIMELINE (en secondes)
@@ -56,65 +55,41 @@ export const PHOTOS = {
 export type PhotoId = keyof typeof PHOTOS;
 
 // ------------------------------------------------------------
-//  TEXTES
+//  LE FILM : les photos dans l'ordre où elles passent.
+//  Au début les plans sont longs, puis ça accélère jusqu'à des coupes
+//  très rapides sur le beat. Mets-en autant que tu veux (30 à 40 c'est bien),
+//  une même photo peut revenir.
 // ------------------------------------------------------------
-export const TEXTS = {
-  /** Petit texte au-dessus du gros "2026" d'ouverture. */
-  kicker: "UN FILM DE TON NOM",
-  title: "2026",
-  /** À la fin, le dernier chiffre roule pour afficher cette année. */
-  next: "2027",
-  /** Petit texte au-dessus de "2027" une fois le chiffre roulé. */
-  endKicker: "LA SUITE EN",
-  /** Ta signature, en bas à la fin (pseudo Insta, nom…). */
-  handle: "@ton.pseudo",
-};
-
-// ------------------------------------------------------------
-//  CARTES : une photo par mois = un chapitre, elles s'empilent en 3D.
-//  `label` = le gros mot derrière la carte, `place` = petit texte dessous
-//  ("CHAPITRE 05 · FRANCE").
-// ------------------------------------------------------------
-export const CARDS: { photo: PhotoId; label: string; place: string }[] = [
-  { photo: "jan", label: "Janvier", place: "France" },
-  { photo: "feb", label: "Février", place: "France" },
-  { photo: "mar", label: "Mars", place: "France" },
-  { photo: "apr", label: "Avril", place: "France" },
-  { photo: "may", label: "Mai", place: "France" },
-  { photo: "jun", label: "Juin", place: "France" },
-  { photo: "jul", label: "Juillet", place: "France" },
-  { photo: "aug", label: "Août", place: "France" },
-  { photo: "sep", label: "Septembre", place: "France" },
-  { photo: "oct", label: "Octobre", place: "France" },
-  { photo: "nov", label: "Novembre", place: "France" },
-  { photo: "dec", label: "Décembre", place: "France" },
+export const SEQUENCE: PhotoId[] = [
+  "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug",
+  "sep", "oct", "nov", "best1", "best2", "best3", "best4", "jan",
+  "mar", "may", "jul", "sep", "nov", "feb", "apr", "jun",
+  "aug", "oct", "best1", "best2", "best3", "best4", "jul", "may",
+  "jun", "aug",
 ];
 
-// ------------------------------------------------------------
-//  MONTAGE FAÇON BANDE-ANNONCE : coupes rapides sur le beat,
-//  entrecoupées de cartons noirs avec un mot en gros.
-//  `titles[i].at` = position du carton dans la suite de photos
-//  (0 = avant la 1re photo, 5 = après la 5e…).
-// ------------------------------------------------------------
-export const MONTAGE = {
-  photos: ["best1", "mar", "best2", "jun", "aug", "best3", "oct", "may", "best4", "sep", "feb", "jul", "nov", "best1", "dec"] as PhotoId[],
-  titles: [
-    { text: "Une année", at: 0 },
-    { text: "Douze chapitres", at: 5 },
-    { text: "Un seul film", at: 10 },
-  ],
-  /** Durée d'un carton par rapport à celle d'une photo. */
-  titleWeight: 2.6,
-};
+/** Dernière photo, celle qui se referme sur le 1er janvier. */
+export const FINAL_PHOTO: PhotoId = "best3";
 
 // ------------------------------------------------------------
-//  CHIFFRES : défilent sur le mur de photos.
+//  TRANSITIONS (choisies selon la durée du plan, à tour de rôle)
+//    zoom   : on traverse l'image en zoomant         mask  : la suivante s'ouvre au centre
+//    slide  : la suivante monte par-dessus           blur  : fondu flou
+//    whip   : glissé rapide horizontal               whipV : glissé rapide vertical
+//    strips : la suivante tombe en bandes            cut   : coupe sèche avec petit zoom
 // ------------------------------------------------------------
-export const STATS: { value: number; label: string }[] = [
-  { value: 365, label: "jours" },
-  { value: 8760, label: "heures" },
-  { value: 525600, label: "minutes" },
-];
+export type Transition = "zoom" | "mask" | "slide" | "blur" | "whip" | "whipV" | "strips" | "cut";
+export const TRANSITIONS = {
+  /** Plans longs (plus de 0,7 s). */
+  slow: ["zoom", "mask", "slide", "blur"] as Transition[],
+  /** Plans moyens (0,38 à 0,7 s). */
+  medium: ["whip", "strips", "zoom", "whipV", "mask"] as Transition[],
+  /** Plans courts. */
+  fast: ["cut"] as Transition[],
+  /** Durée du premier et du dernier plan (en proportion) : 1.15 et 0.24 = ça accélère ~5 fois. */
+  firstShot: 1.15,
+  lastShot: 0.24,
+};
 
 // ------------------------------------------------------------
 //  CALENDRIER (ouverture : défile de janvier au 31 décembre)
@@ -159,26 +134,22 @@ export const FONT_FAMILY = `"Inter", -apple-system, "SF Pro Display", "Helvetica
 export const TIMELINE = {
   fps: 60,
   calendar: 0, // le calendrier défile jusqu'au 31 décembre
-  open: 3.0, // gros "2026" rempli de photos, puis on plonge dedans
-  cards: 5.6, // les 12 mois en cartes qui s'empilent
-  montage: 13.0, // montage façon bande-annonce sur les beats
-  grid: 18.2, // mur de photos en 3D + chiffres
-  finale: 22.0, // retour du "2026"
-  roll: 24.0, // le 6 roule en 7
-  outro: 28.0, // sortie, puis retour au calendrier (boucle)
+  open: 3.0, // le 31 s'ouvre sur la première photo, puis les photos s'enchaînent
+  wall: 20.4, // on recule : le mur de toutes les photos
+  final: 23.2, // dernière photo, plan lent
+  close: 24.8, // elle se referme en rond : le 1er janvier 2027
   end: 30.0,
-};
+}
 
 // ------------------------------------------------------------
 //  COUPES CALÉES SUR LA MUSIQUE
 //  Par défaut, coupes régulières. Si `npm run beats` a analysé la musique,
 //  chaque coupe est déplacée sur le beat le plus proche (snapToBeats).
 //  Tu peux aussi forcer tes propres instants (en secondes) :
-//    cardCuts: [5.6, 6.2, ...]       (un instant par carte)
-//    montageCuts: [13.0, 13.3, ...]  (un instant par plan du montage, cartons compris)
+//    sequenceCuts: [3.0, 4.1, ...]   (un instant par photo de SEQUENCE)
 // ------------------------------------------------------------
 export const CUTS = {
   snapToBeats: true,
-  cardCuts: null as number[] | null,
-  montageCuts: null as number[] | null,
-};
+  /** Instants forcés, un par photo de SEQUENCE (le premier = TIMELINE.open). */
+  sequenceCuts: null as number[] | null,
+}

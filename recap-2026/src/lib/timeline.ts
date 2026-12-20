@@ -1,13 +1,13 @@
 import { BEATS } from "../beats.generated";
-import { CARDS, CUTS, MONTAGE, PhotoId, TIMELINE } from "../config";
+import { CUTS, SEQUENCE, TIMELINE, Transition, TRANSITIONS } from "../config";
 
-const snap = (times: number[], keepFirst: boolean, maxShift: number) => {
+const snap = (times: number[], keepFirst: boolean, maxShift: (i: number) => number) => {
   if (!CUTS.snapToBeats || BEATS.beats.length === 0) return times;
   const out: number[] = [];
   times.forEach((t, i) => {
     if (keepFirst && i === 0) return out.push(t);
     let best = t;
-    let d = maxShift;
+    let d = maxShift(i);
     for (const b of BEATS.beats) {
       if (Math.abs(b - t) < d) {
         d = Math.abs(b - t);
@@ -20,29 +20,32 @@ const snap = (times: number[], keepFirst: boolean, maxShift: number) => {
   return out;
 };
 
-const even = (start: number, end: number, n: number) => Array.from({ length: n }, (_, i) => start + (i * (end - start)) / n);
+// durées qui raccourcissent au fil du film (ça accélère)
+const n = SEQUENCE.length;
+const weights = SEQUENCE.map((_, i) => {
+  const x = n > 1 ? i / (n - 1) : 0;
+  return TRANSITIONS.firstShot + (TRANSITIONS.lastShot - TRANSITIONS.firstShot) * Math.pow(x, 0.9);
+});
+const total = weights.reduce((a, b) => a + b, 0);
+const span = TIMELINE.wall - TIMELINE.open;
+const starts = weights.map((_, i) => TIMELINE.open + (span * weights.slice(0, i).reduce((a, b) => a + b, 0)) / total);
 
-const cardStep = (TIMELINE.montage - 0.35 - TIMELINE.cards) / CARDS.length;
-/** Arrivée de chaque carte. La dernière laisse 0,35 s pour plonger dans le montage. */
-export const CARD_CUTS: number[] = CUTS.cardCuts ?? snap(even(TIMELINE.cards, TIMELINE.montage - 0.35, CARDS.length), true, cardStep * 0.45);
+/** Début de chaque plan du film. */
+export const SEQ_CUTS: number[] = CUTS.sequenceCuts ?? snap(starts, true, (i) => ((span * weights[i]) / total) * 0.45);
 
-/** Suite du montage : photos et cartons, dans l'ordre. */
-export type MontageItem = { kind: "photo"; id: PhotoId } | { kind: "title"; text: string };
-export const MONTAGE_SEQ: MontageItem[] = (() => {
-  const seq: MontageItem[] = [];
-  MONTAGE.photos.forEach((id, i) => {
-    for (const ti of MONTAGE.titles) if (ti.at === i) seq.push({ kind: "title", text: ti.text });
-    seq.push({ kind: "photo", id });
+/** Fin d'un plan. */
+export const shotEnd = (k: number) => SEQ_CUTS[k + 1] ?? TIMELINE.wall;
+
+/** Transition d'entrée de chaque plan, choisie selon sa durée. */
+export const SEQ_TRANSITIONS: Transition[] = (() => {
+  const c = { slow: 0, medium: 0, fast: 0 };
+  return SEQ_CUTS.map((s, k) => {
+    const d = shotEnd(k) - s;
+    const kind = d >= 0.7 ? "slow" : d >= 0.38 ? "medium" : "fast";
+    const list = TRANSITIONS[kind];
+    return list[c[kind]++ % list.length];
   });
-  for (const ti of MONTAGE.titles) if (ti.at >= MONTAGE.photos.length) seq.push({ kind: "title", text: ti.text });
-  return seq;
 })();
-
-const weights = MONTAGE_SEQ.map((it) => (it.kind === "title" ? MONTAGE.titleWeight : 1));
-const unit = (TIMELINE.grid - TIMELINE.montage) / weights.reduce((a, b) => a + b, 0);
-const weighted = weights.map((_, i) => TIMELINE.montage + unit * weights.slice(0, i).reduce((a, b) => a + b, 0));
-/** Coupes du montage (une par photo ou carton). */
-export const MONTAGE_CUTS: number[] = CUTS.montageCuts ?? snap(weighted, true, unit * 0.45);
 
 /** Index du dernier repère <= t (ou -1). */
 export const indexAt = (cuts: number[], t: number) => {

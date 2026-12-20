@@ -4,11 +4,9 @@ import { COLORS, FONT_FAMILY, MUSIC, TIMELINE } from "./config";
 import { Format, LAYOUTS } from "./layout";
 import { easeInOut, prog } from "./lib/anim";
 import { Calendar } from "./scenes/Calendar";
-import { Cards } from "./scenes/Cards";
-import { Finale } from "./scenes/Finale";
+import { Final } from "./scenes/Final";
 import { Grid } from "./scenes/Grid";
-import { Intro } from "./scenes/Intro";
-import { Montage } from "./scenes/Montage";
+import { Reel } from "./scenes/Reel";
 
 export type RecapProps = { format: Format };
 
@@ -18,8 +16,9 @@ export const Recap: React.FC<RecapProps> = ({ format }) => {
   const L = LAYOUTS[format];
   const t = frame / fps;
   const T = TIMELINE;
-  // boucle : retour en fondu sur la toute première image
-  const loopIn = prog(t, T.outro + 0.55, T.end - 0.25, easeInOut);
+  // boucle : janvier 2027 s'efface au noir, puis la toute première image (janvier 2026) revient
+  const endOut = prog(t, T.end - 0.85, T.end - 0.42, easeInOut);
+  const loopIn = prog(t, T.end - 0.4, T.end - 0.02, easeInOut);
 
   return (
     <AbsoluteFill style={{ background: COLORS.background, fontFamily: FONT_FAMILY, WebkitFontSmoothing: "antialiased", overflow: "hidden" }}>
@@ -37,11 +36,14 @@ export const Recap: React.FC<RecapProps> = ({ format }) => {
         />
       )}
       {t < T.open + 1 && <Calendar L={L} t={t} fps={fps} />}
-      {t >= T.open && t < T.cards && <Intro L={L} t={t} fps={fps} />}
-      {t >= T.cards && t < T.montage && <Cards L={L} t={t} fps={fps} />}
-      {t >= T.montage && t < T.grid + 0.25 && <Montage L={L} t={t} fps={fps} />}
-      {t >= T.grid && t < T.finale + 0.45 && <Grid L={L} t={t} fps={fps} />}
-      {t >= T.finale && <Finale L={L} t={t} fps={fps} />}
+      {t >= T.open && t < T.wall + 0.3 && <Reel L={L} t={t} fps={fps} />}
+      {t >= T.wall && t < T.final + 0.45 && <Grid L={L} t={t} fps={fps} />}
+      {t >= T.close && endOut < 1 && (
+        <AbsoluteFill style={{ opacity: 1 - endOut }}>
+          <Calendar L={L} t={t} fps={fps} ending />
+        </AbsoluteFill>
+      )}
+      {t >= T.final - 0.35 && t < T.close + 0.62 && <Final L={L} t={t} />}
       {loopIn > 0 && (
         <AbsoluteFill style={{ opacity: loopIn }}>
           <Calendar L={L} t={0} fps={fps} />
