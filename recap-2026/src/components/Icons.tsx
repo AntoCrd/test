@@ -1,53 +1,54 @@
 import React from "react";
 
-export const Bookmark: React.FC<{ size: number; color: string }> = ({ size, color }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24">
-    <path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.2L5 21V4.5a1 1 0 0 1 1-1z" fill={color} />
+type P = { size: number; color?: string };
+const S: React.FC<P & { children: React.ReactNode }> = ({ size, color = "#fff", children }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+    {children}
   </svg>
 );
 
-export const Verified: React.FC<{ size: number; color: string }> = ({ size, color }) => {
-  // rosette à 12 pointes arrondies
-  const pts: string[] = [];
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2 - Math.PI / 2;
-    const r = i % 2 === 0 ? 11.5 : 9.6;
-    pts.push(`${12 + r * Math.cos(a)},${12 + r * Math.sin(a)}`);
-  }
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24">
-      <polygon points={pts.join(" ")} fill={color} stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
-      <path d="M7.6 12.3l2.9 2.9 5.9-6" fill="none" stroke="#fff" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-};
-
-export const Heart: React.FC<{ size: number; color: string; fill?: string }> = ({ size, color, fill = "none" }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24">
-    <path
-      d="M12 20.5s-7.5-4.4-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.8-7.5 10.2-7.5 10.2z"
-      fill={fill}
-      stroke={color}
-      strokeWidth={1.8}
-      strokeLinejoin="round"
-    />
-  </svg>
+export const ShareIcon: React.FC<P> = (p) => (
+  <S {...p}>
+    <path d="M12 3.5v11M8 7.5l4-4 4 4M6.5 11H5.5a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V12a1 1 0 0 0-1-1h-1" />
+  </S>
 );
-
-export const Bubble: React.FC<{ size: number; color: string }> = ({ size, color }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24">
-    <path d="M4.5 11.5a7.5 7 0 1 1 3.3 5.8L4 18.5l1.1-3.6a6.8 6.8 0 0 1-.6-3.4z" fill="none" stroke={color} strokeWidth={1.8} strokeLinejoin="round" />
-  </svg>
+export const HeartIcon: React.FC<P & { fill?: number }> = ({ fill = 0, ...p }) => (
+  <S {...p}>
+    <path d="M12 20s-7.5-4.4-7.5-10.1A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5C19.5 15.6 12 20 12 20z" fill={p.color ?? "#fff"} fillOpacity={fill} />
+  </S>
 );
-
-export const Repeat: React.FC<{ size: number; color: string }> = ({ size, color }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M5 10V8.5A2.5 2.5 0 0 1 7.5 6H18l-3-3M19 14v1.5a2.5 2.5 0 0 1-2.5 2.5H6l3 3" />
-  </svg>
+export const InfoIcon: React.FC<P> = (p) => (
+  <S {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 11v5.2M12 7.9v.1" strokeWidth={2} />
+  </S>
 );
-
-export const Share: React.FC<{ size: number; color: string }> = ({ size, color }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 3.5v11M7.5 8 12 3.5 16.5 8M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13" />
-  </svg>
+export const TrashIcon: React.FC<P> = (p) => (
+  <S {...p}>
+    <path d="M4.5 6.5h15M9.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M6.5 6.5l.8 12.6a1 1 0 0 0 1 .9h7.4a1 1 0 0 0 1-.9l.8-12.6" />
+  </S>
+);
+export const ChevronLeft: React.FC<P> = (p) => (
+  <S {...p}>
+    <path d="M14.5 5.5 8 12l6.5 6.5" strokeWidth={2.2} />
+  </S>
+);
+export const Flashlight: React.FC<P> = (p) => (
+  <S {...p}>
+    <path d="M8 3.5h8v3.2l-2 3V20a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V9.7l-2-3z" />
+    <path d="M12 13v2" />
+  </S>
+);
+export const Camera: React.FC<P> = (p) => (
+  <S {...p}>
+    <path d="M4 8.5a1.5 1.5 0 0 1 1.5-1.5h2.2l1.5-2h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" />
+    <circle cx="12" cy="12.8" r="3.4" />
+  </S>
+);
+/** Cadenas ; open 0..1 fait monter l'anse. */
+export const Padlock: React.FC<P & { open?: number }> = ({ open = 0, ...p }) => (
+  <S {...p}>
+    <rect x="5.5" y="10.5" width="13" height="9.5" rx="2" fill={p.color ?? "#fff"} />
+    <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0V10.5" transform={`translate(${open * 3.5} ${-open * 3})`} strokeWidth={2} />
+  </S>
 );

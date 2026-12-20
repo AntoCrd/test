@@ -1,5 +1,5 @@
 import { BEATS } from "../beats.generated";
-import { CUTS, MONTHS, TIMELINE } from "../config";
+import { CUTS, MOMENTS, SCENE_PHOTOS, TIMELINE } from "../config";
 
 const snap = (times: number[], keepFirst: boolean, maxShift: number) => {
   if (!CUTS.snapToBeats || BEATS.beats.length === 0) return times;
@@ -15,19 +15,20 @@ const snap = (times: number[], keepFirst: boolean, maxShift: number) => {
       }
     }
     const prev = out[out.length - 1];
-    out.push(prev !== undefined && best <= prev + 0.2 ? t : best);
+    out.push(prev !== undefined && best <= prev + 0.12 ? t : best);
   });
   return out;
 };
 
 const even = (start: number, end: number, n: number) => Array.from({ length: n }, (_, i) => start + (i * (end - start)) / n);
 
-const monthStart = TIMELINE.months + CUTS.monthsLead;
-const monthStep = (TIMELINE.bento - monthStart) / MONTHS.length;
+const momentStep = (TIMELINE.bestOf - TIMELINE.photos) / MOMENTS.length;
+/** Instant (s) où chaque moment devient la photo affichée. */
+export const MOMENT_CUTS: number[] = CUTS.momentCuts ?? snap(even(TIMELINE.photos, TIMELINE.bestOf, MOMENTS.length), true, momentStep * 0.45);
 
-/** Instant (s) où chaque mois devient actif. */
-export const MONTH_CUTS: number[] =
-  CUTS.monthCuts ?? snap(even(monthStart, TIMELINE.bento, MONTHS.length), false, monthStep * 0.45);
+const bestStep = (TIMELINE.wall - TIMELINE.bestOf) / SCENE_PHOTOS.bestOf.length;
+/** Instants des coupes du best-of. */
+export const BESTOF_CUTS: number[] = CUTS.bestOfCuts ?? snap(even(TIMELINE.bestOf, TIMELINE.wall, SCENE_PHOTOS.bestOf.length), true, bestStep * 0.45);
 
 /** Index du dernier repère <= t (ou -1). */
 export const indexAt = (cuts: number[], t: number) => {

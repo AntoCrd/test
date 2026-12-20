@@ -40,28 +40,25 @@ Ordre conseillé après une modification : `npm run check-photos && npm run beat
    - `placeholder` ne sert que tant que `src` vaut `null`. Tu peux le laisser.
 3. Tu peux ajouter autant d'entrées que tu veux (`concert`, `plage2`…) et les utiliser ailleurs dans la config.
 
-Une photo par mois dans `MONTHS` (champ `photo`) : ce sont les cartes du carrousel. Les autres photos se règlent ailleurs :
-- `SCENE_PHOTOS.pop` : la photo qui sort du 31 décembre (par défaut, celle de janvier) ;
-- `BENTO.photos` : les petites tuiles photo de la grille de widgets ;
-- `SCENE_PHOTOS.mosaic` : le mur de photos de la fin.
+Où chaque photo apparaît :
+- `MOMENTS` : les photos de la partie « app Photos », une à la fois, plein écran ;
+- `SCENE_PHOTOS.bestOf` : le montage rapide (une coupe par beat). La dernière photo devient une tuile du mur ;
+- `SCENE_PHOTOS.wall` : le mur de photos ;
+- `LOCKSCREEN.wallpaper` : le fond d'écran de verrouillage de la fin.
 
-**Photos trop petites ou floues** : `npm run check-photos` signale toute photo dont le petit côté fait moins de 1080 px, ou dont la netteté est trop faible. Les photos signalées restent dans les vignettes et la mosaïque, mais ne sont plus utilisées en grand (la grande photo garde alors le visuel de remplacement). Le rendu rappelle la liste au démarrage.
-
-### Changer les widgets (chiffres de l'année)
-`BENTO.stats` contient les tuiles chiffres. Par défaut : 365 jours, 52 semaines, 12 mois. Mets les tiens, par exemple `{ value: 1240, label: "km parcourus" }` ou `{ value: 14, label: "concerts" }`. Les chiffres comptent de 0 jusqu'à la valeur. `BENTO.title` est le titre de la grille (« Mon année »). La grande tuile reprend la carte de Décembre du carrousel.
+**Photos trop petites ou floues** : `npm run check-photos` signale toute photo dont le petit côté fait moins de 1080 px, ou dont la netteté est trop faible. Les photos signalées restent dans les vignettes et le mur, mais ne sont plus utilisées en grand (la grande photo garde alors le visuel de remplacement). Le rendu rappelle la liste au démarrage.
 
 ### Changer les textes
-- `ENDING` : les cartes de texte de fin (« JANVIER – DÉCEMBRE / 2026 », « Merci pour cette année. », « En route vers 2027 »), avec un mot surligné en option (`highlight`).
-- `SIGNATURE` : ton pseudo, affiché discrètement sous la dernière carte.
+- `MOMENTS` : la date et le lieu affichés en haut de chaque photo (« 14 juillet 2026 », « France »). `favorite: true` fait se remplir le cœur sur cette photo.
+- `LOCKSCREEN` : les dates et heures de l'écran de verrouillage (« jeudi 31 décembre », 23:59 → « vendredi 1 janvier », 00:00).
 - `CALENDAR` : année et noms des mois du calendrier d'ouverture.
-- `MONTHS` : noms longs (barre horizontale) et courts (bande verticale).
 
 ### Changer les timings
-`TIMELINE` donne l'instant de début de chaque scène, en secondes. Les animations internes sont relatives à ces repères : décaler `mosaic` de 0,5 s décale toute la scène.
+`TIMELINE` donne l'instant de début de chaque scène, en secondes. Les animations internes sont relatives à ces repères : décaler `wall` de 0,5 s décale toute la scène.
 
 Les coupes de photos sont dans `CUTS` :
-- par défaut, elles sont régulières (12 mois répartis entre `months + monthsLead` et `bento`) ;
-- `monthCuts: [4.3, 4.9, …]` (12 valeurs) pour forcer tes propres instants.
+- par défaut, elles sont régulières : les moments se partagent `photos` → `bestOf`, et les photos du best-of se partagent `bestOf` → `wall` ;
+- `momentCuts` et `bestOfCuts` permettent de forcer tes propres instants (une valeur par photo).
 
 ### Ajouter la musique
 1. Mets le fichier dans `public/music/` (MP3, M4A ou WAV).
@@ -70,12 +67,20 @@ Les coupes de photos sont dans `CUTS` :
 4. `npm run render`.
 
 ### Couleurs et typo
-`COLORS` (fond noir, surfaces gris sombre iOS, surligneur jaune…) et `FONT_FAMILY`. La police Inter est embarquée dans `public/fonts/`.
+`COLORS` (fond noir, gris sombres iOS…) et `FONT_FAMILY`. La police Inter est embarquée dans `public/fonts/`.
+
+## Déroulé
+1. **0–3 s** : l'app Calendrier en mode sombre défile de janvier au 31 décembre, qui se remplit d'un rond blanc.
+2. **3–15,2 s** : le rond s'ouvre sur l'app Photos. Une photo plein écran à la fois, avec la date et le lieu en haut, la pellicule et les outils en bas. On passe à la suivante comme d'un coup de doigt.
+3. **15,2–18 s** : l'interface disparaît ; best-of rapide, une photo par beat.
+4. **18–20,2 s** : dézoom sur le mur de toutes les photos, puis zoom sur le fond d'écran.
+5. **20,2–28,3 s** : écran de verrouillage « jeudi 31 décembre, 23:59 ». L'heure roule jusqu'à 00:00 et la date passe à « vendredi 1 janvier ».
+6. **28,3–30 s** : déverrouillage, puis retour au calendrier (la vidéo boucle).
 
 ## Mise en page par format
 `src/layout.ts` contient les positions et tailles propres à chaque format :
-- **vertical** : calendrier pleine largeur, grandes cartes du carrousel avec les voisines qui dépassent, widgets sur 2 colonnes, titres plus gros. Rien d'important dans les 250 px du haut et du bas, sauf la mosaïque, qui est volontairement plein cadre.
-- **horizontal** : calendrier en colonne centrée, carrousel avec 2 voisines visibles de chaque côté, widgets sur 4 colonnes, mosaïque 6×4.
+- **vertical** : textes et boutons hors des 250 px du haut et du bas ; seules les photos vont jusqu'aux bords.
+- **horizontal** : calendrier en colonne centrée, outils de l'app Photos sur la ligne de la pellicule, écran de verrouillage façon iPad.
 
 ## Structure
 
@@ -83,7 +88,7 @@ Les coupes de photos sont dans `CUTS` :
 src/config.ts            ← tes données
 src/layout.ts            ← mise en page vertical / horizontal
 src/Recap.tsx            ← enchaînement des scènes + musique
-src/scenes/              ← Calendar (défilement janv. → 31 déc.), Carousel (12 mois), Bento (widgets), Mosaic, Ending (textes de fin)
+src/scenes/              ← Calendar, Viewer (app Photos), Wall (best-of + mur), Lock (écran de verrouillage)
 scripts/render.ts        ← rendu des MP4 et des stills
 scripts/beats.ts         ← analyse des beats
 scripts/check-photos.ts  ← contrôle taille/netteté

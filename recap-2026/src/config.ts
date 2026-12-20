@@ -3,9 +3,9 @@
  *  RÉCAP 2026 : TOUT CE QUE TU PEUX MODIFIER EST ICI
  * ============================================================
  *  - Photos     : section PHOTOS (fichiers dans public/photos/)
- *  - Mois       : section MONTHS
- *  - Widgets    : section BENTO (photos + chiffres de l'année)
- *  - Fin        : section ENDING (+ SIGNATURE)
+ *  - Moments    : section MOMENTS (les photos de l'app Photos, avec date et lieu)
+ *  - Best-of    : section SCENE_PHOTOS (montage rapide + mur de photos)
+ *  - Fin        : section LOCKSCREEN (écran de verrouillage 23:59 → 00:00)
  *  - Musique    : section MUSIC (fichier dans public/music/)
  *  - Couleurs   : section COLORS
  *  - Timings    : section TIMELINE (en secondes)
@@ -46,73 +46,55 @@ export const PHOTOS = {
   nov: { src: null, placeholder: { kind: "mountain", colors: ["#E2E1E4", "#B6B3BC", "#8B8794", "#F2EEE8"], seed: 11 } },
   dec: { src: null, placeholder: { kind: "city", colors: ["#DCDDEA", "#A9AAC4", "#76789A", "#F3EAD6"], seed: 12 } },
 
-  // Photos des widgets (grille "bento"). Tu peux aussi réutiliser les photos des mois.
+  // Photos en plus pour le best-of, le mur et le fond d'écran.
   best1: { src: null, placeholder: { kind: "sea", colors: ["#D8EBF2", "#86BCCF", "#5893AA", "#FFF2D6"], seed: 25 } },
   best2: { src: null, placeholder: { kind: "hills", colors: ["#F3E5D6", "#DBAC84", "#AE7752", "#FCEEDB"], seed: 27 } },
   best3: { src: null, placeholder: { kind: "city", colors: ["#E1E2EA", "#B2B4C6", "#80839C", "#F4ECDF"], seed: 22 } },
   best4: { src: null, placeholder: { kind: "mountain", colors: ["#E4EAF0", "#B4C3D1", "#8597A9", "#F8F4EC"], seed: 21 } },
-
 } satisfies Record<string, PhotoDef>;
 
 export type PhotoId = keyof typeof PHOTOS;
 
 // ------------------------------------------------------------
-//  MOIS (barre latérale style Photos), une photo par mois
+//  MOMENTS : la partie "app Photos" (une photo plein écran à la fois).
+//  `date` et `place` s'affichent en haut comme dans l'app.
+//  `favorite: true` fait apparaître le cœur rempli sur cette photo.
+//  Mets-en autant que tu veux : le temps est partagé à parts égales.
 // ------------------------------------------------------------
-export const MONTHS: { label: string; short: string; photo: PhotoId }[] = [
-  { label: "Janvier", short: "Jan", photo: "jan" },
-  { label: "Février", short: "Fév", photo: "feb" },
-  { label: "Mars", short: "Mar", photo: "mar" },
-  { label: "Avril", short: "Avr", photo: "apr" },
-  { label: "Mai", short: "Mai", photo: "may" },
-  { label: "Juin", short: "Juin", photo: "jun" },
-  { label: "Juillet", short: "Juil", photo: "jul" },
-  { label: "Août", short: "Août", photo: "aug" },
-  { label: "Septembre", short: "Sep", photo: "sep" },
-  { label: "Octobre", short: "Oct", photo: "oct" },
-  { label: "Novembre", short: "Nov", photo: "nov" },
-  { label: "Décembre", short: "Déc", photo: "dec" },
+export const MOMENTS: { photo: PhotoId; date: string; place: string; favorite?: boolean }[] = [
+  { photo: "jan", date: "11 janvier 2026", place: "France" },
+  { photo: "feb", date: "7 février 2026", place: "France" },
+  { photo: "mar", date: "21 mars 2026", place: "France" },
+  { photo: "apr", date: "18 avril 2026", place: "France" },
+  { photo: "may", date: "9 mai 2026", place: "France" },
+  { photo: "jun", date: "20 juin 2026", place: "France" },
+  { photo: "jul", date: "14 juillet 2026", place: "France", favorite: true },
+  { photo: "aug", date: "15 août 2026", place: "France" },
+  { photo: "sep", date: "12 septembre 2026", place: "France" },
+  { photo: "oct", date: "24 octobre 2026", place: "France" },
+  { photo: "nov", date: "28 novembre 2026", place: "France" },
+  { photo: "dec", date: "24 décembre 2026", place: "France" },
 ];
 
 // ------------------------------------------------------------
-//  WIDGETS (grille façon keynote Apple) entre TIMELINE.bento et TIMELINE.mosaic.
-//  La grande tuile reprend la photo de Décembre du carrousel.
-//  Les chiffres comptent de 0 jusqu'à `value`. Remplace-les par les tiens
-//  (ex. { value: 1240, label: "km parcourus" }, { value: 14, label: "concerts" }).
-// ------------------------------------------------------------
-export const BENTO = {
-  title: "Mon année",
-  stats: [
-    { value: 365, label: "jours" },
-    { value: 52, label: "semaines" },
-    { value: 12, label: "mois" },
-  ] as { value: number; label: string; suffix?: string }[],
-  /** Photos des petites tuiles (la 3e n'apparaît qu'en vertical). */
-  photos: ["best1", "best2", "best3"] as PhotoId[],
-};
-
-// ------------------------------------------------------------
-//  AUTRES PHOTOS
+//  BEST-OF ET MUR DE PHOTOS
 // ------------------------------------------------------------
 export const SCENE_PHOTOS = {
-  /** Photo qui sort du 31 décembre (et devient la carte de Janvier). */
-  pop: "jan" as PhotoId,
-  /** Photos de la mosaïque finale (répétées si besoin pour remplir la grille). */
-  mosaic: ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "best1", "best2", "best3", "best4"] as PhotoId[],
+  /** Montage rapide plein écran (une coupe par beat). La dernière devient une tuile du mur. */
+  bestOf: ["best1", "mar", "best2", "jun", "aug", "best3", "oct", "may", "best4", "sep", "feb", "jul", "nov", "best1", "dec"] as PhotoId[],
+  /** Photos du mur (répétées si besoin pour remplir la grille). */
+  wall: ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "best1", "best2", "best3", "best4"] as PhotoId[],
 };
 
 // ------------------------------------------------------------
-//  FIN : cartes de texte sur la mosaïque assombrie, enchaînées
-//  entre TIMELINE.ending et TIMELINE.outro.
-//  `highlight` = mot surligné en jaune (optionnel). \n = retour à la ligne.
+//  FIN : écran de verrouillage. L'heure passe de 23:59 à 00:00.
 // ------------------------------------------------------------
-export const ENDING: { small?: string; big: string; highlight?: string }[] = [
-  { small: "JANVIER – DÉCEMBRE", big: "2026" },
-  { big: "Merci pour\ncette année." },
-  { big: "En route\nvers 2027", highlight: "2027" },
-];
-/** Signature discrète sous la dernière carte ("" pour masquer). */
-export const SIGNATURE = "@tonpseudo";
+export const LOCKSCREEN = {
+  /** Photo du fond d'écran (on zoome dessus depuis le mur). */
+  wallpaper: "best1" as PhotoId,
+  before: { date: "jeudi 31 décembre", time: "23:59" },
+  after: { date: "vendredi 1 janvier", time: "00:00" },
+};
 
 // ------------------------------------------------------------
 //  CALENDRIER (ouverture : défile de janvier au 31 décembre)
@@ -141,15 +123,13 @@ export const MUSIC = {
 //  COULEURS
 // ------------------------------------------------------------
 export const COLORS = {
-  background: "#000000", // fond noir
-  surface: "#1C1C1E", // cartes / barre latérale (gris iOS sombre)
-  surface2: "#2C2C2E",
+  background: "#000000",
+  surface: "#1C1C1E", // gris iOS sombre
   text: "#FFFFFF",
   secondary: "#8E8E93",
   separator: "#2C2C2E",
-  highlighter: "#FFE45C", // surligneur jaune (le texte surligné passe en noir)
-  selection: "#FFFFFF", // mois actif (pastille blanche, texte noir)
   today: "#FFFFFF", // rond du 31 décembre
+  accent: "#0A84FF", // bleu iOS (bouton "Modifier")
 };
 
 export const FONT_FAMILY = `"Inter", -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif`;
@@ -160,12 +140,12 @@ export const FONT_FAMILY = `"Inter", -apple-system, "SF Pro Display", "Helvetica
 export const TIMELINE = {
   fps: 60,
   calendar: 0, // le calendrier défile de janvier au 31 décembre
-  pop: 3.0, // la photo sort du 31
-  months: 4.3, // carrousel des 12 mois
-  bento: 11.6, // grille de widgets (photos + chiffres)
-  mosaic: 16.4, // mur de toutes les photos
-  ending: 20.0, // textes de fin sur la mosaïque assombrie
-  outro: 27.6, // fondu au noir puis retour au calendrier (boucle)
+  photos: 3.0, // le 31 s'ouvre sur l'app Photos ; on fait défiler les moments
+  bestOf: 15.2, // montage rapide plein écran
+  wall: 18.0, // dézoom sur le mur de photos
+  lock: 20.2, // zoom sur le fond d'écran -> écran de verrouillage
+  newYear: 24.6, // 23:59 -> 00:00
+  outro: 28.3, // déverrouillage puis retour au calendrier (boucle)
   end: 30.0,
 };
 
@@ -174,11 +154,11 @@ export const TIMELINE = {
 //  Par défaut, coupes régulières. Si `npm run beats` a analysé la musique,
 //  chaque coupe est déplacée sur le beat le plus proche (snapToBeats).
 //  Tu peux aussi forcer tes propres instants (en secondes) :
-//    monthCuts: [4.3, 4.9, 5.4, ...]   (12 valeurs)
+//    momentCuts: [3.0, 4.0, ...]  (une valeur par moment)
+//    bestOfCuts: [15.2, 15.4, ...] (une valeur par photo du best-of)
 // ------------------------------------------------------------
 export const CUTS = {
   snapToBeats: true,
-  /** Délai avant la 1re coupe de mois (la sidebar finit d'arriver). */
-  monthsLead: 0.35,
-  monthCuts: null as number[] | null,
+  momentCuts: null as number[] | null,
+  bestOfCuts: null as number[] | null,
 };

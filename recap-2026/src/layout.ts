@@ -1,7 +1,7 @@
 /**
  * Mise en page propre à chaque format (en pixels).
  * Le vertical garde 250 px libres en haut et en bas (interface Instagram/TikTok)
- * pour tout ce qui est texte ou interface.
+ * pour tout ce qui est texte ou interface (les photos, elles, vont jusqu'aux bords).
  */
 export type Format = "vertical" | "horizontal";
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -20,61 +20,42 @@ export type Layout = {
     monthGap: number;
     zoom: number; // zoom final sur le 31
   };
-  pop: { w: number; h: number };
-  carousel: { card: Rect; spacing: number; sideScale: number; labelY: number; labelSize: number; yearSize: number };
-  bento: { titleY: number; titleSize: number; hero: Rect; tiles: { kind: "stat" | "photo"; index: number; rect: Rect }[]; statSize: number; statLabelSize: number };
-  mosaic: { cols: number; rows: number; gap: number };
-  ending: { cx: number; cy: number; bigSize: number; smallSize: number; maxW: number };
+  /** App Photos : barres translucides en haut et en bas, pellicule de vignettes. */
+  viewer: {
+    topBarH: number;
+    dateY: number;
+    dateSize: number;
+    placeSize: number;
+    sidePad: number;
+    bottomBarY: number;
+    stripY: number;
+    stripH: number;
+    thumbW: number;
+    thumbActiveW: number;
+    toolbarY: number | null; // null = icônes sur la ligne de la pellicule
+    iconSize: number;
+  };
+  /** Mur de photos : tuiles au format de l'écran, pour un zoom sans saut. */
+  wall: { cols: number; gap: number; radius: number; startTile: number; wallpaperTile: number };
+  lock: { dateY: number; dateSize: number; clockY: number; clockSize: number; buttonsY: number | null; buttonSize: number; homeY: number | null };
 };
 
 const vertical: Layout = {
   W: 1080,
   H: 1920,
   calendar: { padX: 56, navY: 290, weekdayY: 376, listTop: 440, monthTitleSize: 68, cellH: 150, numberSize: 50, monthGap: 80, zoom: 2.3 },
-  pop: { w: 760, h: 950 },
-  // carte centrale 3:4, voisines qui dépassent sur les côtés
-  carousel: { card: { x: 150, y: 330, w: 780, h: 1040 }, spacing: 820, sideScale: 0.86, labelY: 1430, labelSize: 120, yearSize: 38 },
-  bento: {
-    titleY: 280,
-    titleSize: 76,
-    hero: { x: 60, y: 400, w: 468, h: 620 },
-    tiles: [
-      { kind: "stat", index: 0, rect: { x: 552, y: 400, w: 468, h: 298 } },
-      { kind: "stat", index: 1, rect: { x: 552, y: 722, w: 468, h: 298 } },
-      { kind: "photo", index: 0, rect: { x: 60, y: 1044, w: 468, h: 298 } },
-      { kind: "stat", index: 2, rect: { x: 552, y: 1044, w: 468, h: 298 } },
-      { kind: "photo", index: 1, rect: { x: 60, y: 1366, w: 304, h: 290 } },
-      { kind: "photo", index: 2, rect: { x: 388, y: 1366, w: 632, h: 290 } },
-    ],
-    statSize: 150,
-    statLabelSize: 40,
-  },
-  mosaic: { cols: 4, rows: 7, gap: 10 },
-  ending: { cx: 540, cy: 960, bigSize: 210, smallSize: 40, maxW: 960 },
+  viewer: { topBarH: 430, dateY: 286, dateSize: 40, placeSize: 30, sidePad: 56, bottomBarY: 1440, stripY: 1468, stripH: 84, thumbW: 54, thumbActiveW: 104, toolbarY: 1588, iconSize: 50 },
+  wall: { cols: 4, gap: 10, radius: 18, startTile: 9, wallpaperTile: 6 },
+  lock: { dateY: 300, dateSize: 46, clockY: 350, clockSize: 290, buttonsY: 1500, buttonSize: 104, homeY: 1640 },
 };
 
 const horizontal: Layout = {
   W: 1920,
   H: 1080,
   calendar: { padX: 420, navY: 46, weekdayY: 122, listTop: 176, monthTitleSize: 54, cellH: 108, numberSize: 40, monthGap: 56, zoom: 2.6 },
-  pop: { w: 560, h: 700 },
-  carousel: { card: { x: 690, y: 70, w: 540, h: 720 }, spacing: 580, sideScale: 0.84, labelY: 830, labelSize: 96, yearSize: 32 },
-  bento: {
-    titleY: 64,
-    titleSize: 64,
-    hero: { x: 80, y: 170, w: 600, h: 846 },
-    tiles: [
-      { kind: "stat", index: 0, rect: { x: 704, y: 170, w: 560, h: 411 } },
-      { kind: "photo", index: 0, rect: { x: 1288, y: 170, w: 552, h: 411 } },
-      { kind: "photo", index: 1, rect: { x: 704, y: 605, w: 560, h: 411 } },
-      { kind: "stat", index: 1, rect: { x: 1288, y: 605, w: 264, h: 411 } },
-      { kind: "stat", index: 2, rect: { x: 1576, y: 605, w: 264, h: 411 } },
-    ],
-    statSize: 140,
-    statLabelSize: 36,
-  },
-  mosaic: { cols: 6, rows: 4, gap: 10 },
-  ending: { cx: 960, cy: 540, bigSize: 220, smallSize: 40, maxW: 1700 },
+  viewer: { topBarH: 124, dateY: 22, dateSize: 34, placeSize: 25, sidePad: 48, bottomBarY: 948, stripY: 972, stripH: 76, thumbW: 48, thumbActiveW: 92, toolbarY: null, iconSize: 44 },
+  wall: { cols: 5, gap: 10, radius: 14, startTile: 12, wallpaperTile: 8 },
+  lock: { dateY: 96, dateSize: 40, clockY: 138, clockSize: 230, buttonsY: null, buttonSize: 0, homeY: null },
 };
 
 export const LAYOUTS: Record<Format, Layout> = { vertical, horizontal };

@@ -4,10 +4,9 @@ import { COLORS, FONT_FAMILY, MUSIC, TIMELINE } from "./config";
 import { Format, LAYOUTS } from "./layout";
 import { easeInOut, prog } from "./lib/anim";
 import { Calendar } from "./scenes/Calendar";
-import { Bento } from "./scenes/Bento";
-import { Carousel } from "./scenes/Carousel";
-import { Mosaic } from "./scenes/Mosaic";
-import { Ending } from "./scenes/Ending";
+import { Lock, loopProgress } from "./scenes/Lock";
+import { Viewer } from "./scenes/Viewer";
+import { BestOf, Wall } from "./scenes/Wall";
 
 export type RecapProps = { format: Format };
 
@@ -18,8 +17,7 @@ export const Recap: React.FC<RecapProps> = ({ format }) => {
   const t = frame / fps;
   const T = TIMELINE;
 
-  const bentoOut = prog(t, T.mosaic, T.mosaic + 0.6, easeInOut);
-  const loopIn = prog(t, T.outro + 0.9, T.end - 0.6, easeInOut);
+  const loopIn = loopProgress(t);
 
   return (
     <AbsoluteFill style={{ background: COLORS.background, fontFamily: FONT_FAMILY, WebkitFontSmoothing: "antialiased" }}>
@@ -36,15 +34,11 @@ export const Recap: React.FC<RecapProps> = ({ format }) => {
           }
         />
       )}
-      {t < T.pop + 0.7 && <Calendar L={L} t={t} fps={fps} />}
-      {t >= T.pop && t < T.mosaic + 0.7 && (
-        <AbsoluteFill style={{ opacity: 1 - bentoOut, transform: `scale(${1 - 0.06 * bentoOut})`, filter: bentoOut > 0 ? `blur(${bentoOut * 12}px)` : undefined }}>
-          <Carousel L={L} t={t} fps={fps} />
-          {t >= T.bento && <Bento L={L} t={t} fps={fps} />}
-        </AbsoluteFill>
-      )}
-      {t >= T.mosaic + 0.25 && t < T.outro + 0.85 && <Mosaic L={L} t={t} fps={fps} />}
-      {t >= T.ending && t < T.outro + 0.6 && <Ending L={L} t={t} fps={fps} />}
+      {t < T.photos + 0.85 && <Calendar L={L} t={t} fps={fps} />}
+      {t >= T.photos && t < T.bestOf && <Viewer L={L} t={t} fps={fps} />}
+      {t >= T.bestOf && t < T.wall && <BestOf L={L} t={t} fps={fps} />}
+      {t >= T.wall && t < T.lock + 0.75 && <Wall L={L} t={t} fps={fps} />}
+      {t >= T.lock + 0.7 && t < T.end && loopIn < 1 && <Lock L={L} t={t} fps={fps} />}
       {/* boucle : retour en fondu sur la toute première image */}
       {loopIn > 0 && (
         <AbsoluteFill style={{ opacity: loopIn }}>
