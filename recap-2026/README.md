@@ -5,7 +5,7 @@ Vidéo « récap de mon année » de 30 s, 60 fps, H.264, en deux formats issus 
 - `out/recap-2026-vertical.mp4` : 1080×1920 (Reels / TikTok / Stories)
 - `out/recap-2026-horizontal.mp4` : 1920×1080 (YouTube / LinkedIn)
 
-> Un mini-film : ouverture sur le calendrier iOS en mode sombre, puis un film en bandes cinéma (2.39:1 en horizontal, 4:5 en vertical), étalonnage doux, grain argentique et titres en Instrument Serif. Version actuelle : **sans photos ni musique**. Les photos sont remplacées par des fonds flous (effet bokeh) générés dans le code, et la vidéo est muette.
+> Direction : sombre, moderne et rythmée. Le calendrier iOS d'ouverture, puis un gros « 2026 » rempli de photos, des cartes qui s'empilent en 3D, un montage rapide avec des mots en gros, un mur de photos incliné avec les chiffres de l'année, et le 6 qui roule en 7. Typo unique : Inter (très gras pour les titres). Version actuelle : **sans photos ni musique**. Les photos sont remplacées par des fonds flous (effet bokeh), pré-générés dans `public/placeholders/`, et la vidéo est muette.
 
 ## Installation
 
@@ -37,30 +37,30 @@ Ordre conseillé après une modification : `npm run check-photos && npm run beat
    jan: { src: "photos/ski-janvier.jpg", focal: { x: 0.5, y: 0.3 }, placeholder: {...} },
    ```
    - `focal` est le point focal pour le recadrage (`object-fit: cover`). `x` et `y` vont de 0 à 1 : `{0.5, 0.5}` = centre (valeur par défaut), `y: 0.3` = garder plutôt le haut.
-   - `placeholder` ne sert que tant que `src` vaut `null`. Tu peux le laisser.
+   - `placeholder` ne sert que tant que `src` vaut `null`. Tu peux le laisser. Si tu ajoutes une entrée sans photo, lance `npm run placeholders`.
 3. Tu peux ajouter autant d'entrées que tu veux (`concert`, `plage2`…) et les utiliser ailleurs dans la config.
 
 Où chaque photo apparaît :
-- `SHOTS` : un plan par mois, plein cadre, avec une lente poussée caméra. Le premier plan porte aussi le titre d'ouverture ;
-- `SCENE_PHOTOS.montage` : le montage rapide (une coupe par beat) ;
-- `SCENE_PHOTOS.midnight` : l'image de nuit derrière l'horloge de minuit et le carton de fin.
+- dans les gros chiffres « 2026 » du début et de la fin (elles y défilent) ;
+- `CARDS` : une carte par mois, qui arrive et s'empile sur les autres ;
+- `MONTAGE.photos` : le montage rapide (une coupe par beat) ;
+- le mur de photos en 3D les reprend toutes.
 
 **Photos trop petites ou floues** : `npm run check-photos` signale toute photo dont le petit côté fait moins de 1080 px, ou dont la netteté est trop faible. Les photos signalées ne sont pas utilisées en grand (la grande photo garde alors le visuel de remplacement). Le rendu rappelle la liste au démarrage.
 
 ### Changer les textes
-- `FILM` : le générique. `presents` (« TON NOM PRÉSENTE »), `title` (« 2026 »), `tagline` (« UNE ANNÉE EN FRANCE »), les dates et heures de minuit (`before` / `after`), `endTitle` (« 2027 »), `endLine` (« À SUIVRE ») et `credit` (ta signature en bas du carton de fin).
-- `SHOTS` : pour chaque plan, la photo, la légende en italique (`caption`, ex. « Janvier » ou « Mariage de Léa ») et le lieu (`place`). Le numéro 01, 02… est automatique.
+- `TEXTS` : `kicker` (petit texte au-dessus du « 2026 » d'ouverture), `title` (« 2026 »), `next` (« 2027 », l'année vers laquelle les chiffres roulent), `endKicker` (« RENDEZ-VOUS EN ») et `handle` (ta signature à la fin, ex. ton @).
+- `CARDS` : pour chaque carte, la photo, le gros mot derrière (`label`, ex. « Janvier » ou « Marseille ») et le lieu en petit (`place`).
+- `MONTAGE.words` : les mots en gros du montage (« Les soirées », « Les potes »…). `from` = numéro de la photo (à partir de 0) où le mot apparaît.
+- `STATS` : les chiffres sur le mur de photos (365 jours, 12 mois, 1 seul pays). Mets-en de vrais : nombre de concerts, de km, de villes…
 - `CALENDAR` : année et noms des mois du calendrier d'ouverture.
 
-### Changer le rendu image
-`GRADE` : `contrast`, `saturation`, `brightness` (étalonnage appliqué à toutes les photos), `grain` (0 = aucun), `vignette` (0 = aucune) et `letterbox` (bandes noires haut et bas).
-
 ### Changer les timings
-`TIMELINE` donne l'instant de début de chaque partie, en secondes (`open`, `shots`, `montage`, `midnight`, `newYear`, `endCard`, `outro`, `end`). Les animations internes sont relatives à ces repères.
+`TIMELINE` donne l'instant de début de chaque partie, en secondes (`open`, `cards`, `montage`, `grid`, `finale`, `roll`, `outro`, `end`). Les animations internes sont relatives à ces repères.
 
 Les coupes sont dans `CUTS` :
-- par défaut, elles sont régulières : les plans se partagent `shots` → `montage`, les photos du montage se partagent `montage` → `midnight` ;
-- `shotCuts` et `montageCuts` permettent de forcer tes propres instants (une valeur par photo).
+- par défaut, elles sont régulières : les cartes se partagent `cards` → `montage`, les photos du montage se partagent `montage` → `grid` ;
+- `cardCuts` et `montageCuts` permettent de forcer tes propres instants (une valeur par photo).
 
 ### Ajouter la musique
 1. Mets le fichier dans `public/music/` (MP3, M4A ou WAV).
@@ -69,20 +69,21 @@ Les coupes sont dans `CUTS` :
 4. `npm run render`.
 
 ### Couleurs et typo
-`COLORS` (fond noir, gris sombres iOS…) et `FONT_FAMILY`. `SERIF` pour les titres. Inter et Instrument Serif sont embarquées dans `public/fonts/`.
+`COLORS` (fond noir, gris sombres iOS…) et `FONT_FAMILY`. La police Inter est embarquée dans `public/fonts/`.
 
 ## Déroulé
 1. **0–3 s** : l'app Calendrier en mode sombre défile de janvier au 31 décembre, qui se remplit d'un rond blanc ; la caméra plonge dedans.
-2. **3–6 s** : le rond s'ouvre comme un iris sur le premier plan. Les bandes cinéma entrent, générique « TON NOM PRÉSENTE / 2026 / UNE ANNÉE EN FRANCE », puis « Janvier ».
-3. **6–15,8 s** : un plan par mois, fondus courts, légende en italique et « 02 — FRANCE ».
-4. **15,8–19 s** : montage rapide, coupes sèches sur le beat, puis noir.
-5. **19–24,8 s** : sur une image de nuit, « 31 DÉCEMBRE 2026, 23:59 ». L'heure roule jusqu'à 00:00.
-6. **24,8–30 s** : carton de fin « 2027 — À SUIVRE », fondu au noir, retour au calendrier (la vidéo boucle).
+2. **3–5,6 s** : le rond se rétracte, « 2026 » monte en très gros, rempli de photos qui défilent. Puis la caméra plonge dans les chiffres jusqu'à la première photo.
+3. **5,6–13 s** : les 12 mois en cartes. Chaque carte arrive d'un coup sec et pousse les autres vers le fond. Le nom du mois est écrit en énorme derrière, avec « 05 / 12 · FRANCE » dessous.
+4. **13–17,6 s** : montage rapide, coupes en « whip » sur le beat, avec des mots en gros (« LES SOIRÉES », « LES POTES »…).
+5. **17,6–22 s** : dézoom sur un mur de toutes les photos, incliné en 3D. Les chiffres de l'année défilent par-dessus.
+6. **22–28 s** : « 2026 » revient, rempli de photos ; le 6 roule en 7, « RENDEZ-VOUS EN 2027 » et ta signature.
+7. **28–30 s** : les chiffres sortent, retour au calendrier (la vidéo boucle).
 
 ## Mise en page par format
-`src/layout.ts` : bandes cinéma (`bars`), position des légendes (`caption`) et tailles du générique (`card`).
-- **vertical** : image 4:5 entre deux bandes de 285 px, donc aucun texte dans les 250 px du haut et du bas ; légende en bas à gauche dans l'image.
-- **horizontal** : format scope 2.39:1, légende centrée dans la bande du bas, comme un sous-titre.
+`src/layout.ts` : taille et position des gros chiffres (`type`), des cartes et du mot derrière (`card`), des mots du montage, du mur (`grid`), des chiffres (`stat`) et de la signature.
+- **vertical** : aucun texte dans les 250 px du haut et du bas. Les mots du montage passent à la ligne mot par mot.
+- **horizontal** : tout est centré, les mots du montage tiennent sur une ligne.
 
 ## Structure
 
@@ -90,8 +91,9 @@ Les coupes sont dans `CUTS` :
 src/config.ts            ← tes données
 src/layout.ts            ← mise en page vertical / horizontal
 src/Recap.tsx            ← enchaînement des scènes + musique
-src/scenes/              ← Calendar (ouverture), Film (générique, plans, montage), Midnight (minuit + fin)
-src/components/          ← Photo, Texture (étalonnage, grain, vignette), Bars (bandes cinéma)
+src/scenes/              ← Calendar, Intro (gros 2026), Cards, Montage, Grid (mur + chiffres), Finale (2026 → 2027)
+src/components/          ← Photo, TypeLine (chiffres remplis de photos)
+scripts/make-placeholders.ts ← génère les visuels de remplacement
 scripts/render.ts        ← rendu des MP4 et des stills
 scripts/beats.ts         ← analyse des beats
 scripts/check-photos.ts  ← contrôle taille/netteté
