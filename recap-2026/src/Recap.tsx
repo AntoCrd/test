@@ -7,6 +7,7 @@ import { Calendar } from "./scenes/Calendar";
 import { Final } from "./scenes/Final";
 import { Grid } from "./scenes/Grid";
 import { Reel } from "./scenes/Reel";
+import { SoundEffects } from "./components/SoundEffects";
 
 export type RecapProps = { format: Format };
 
@@ -35,6 +36,7 @@ export const Recap: React.FC<RecapProps> = ({ format }) => {
           }
         />
       )}
+      <SoundEffects fps={fps} />
       {t < T.open + 1 && <Calendar L={L} t={t} fps={fps} />}
       {t >= T.open && t < T.wall + 0.3 && <Reel L={L} t={t} fps={fps} />}
       {t >= T.wall && t < T.final + 0.45 && <Grid L={L} t={t} fps={fps} />}

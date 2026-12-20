@@ -105,13 +105,23 @@ export const CALENDAR = {
 //  MUSIQUE
 // ------------------------------------------------------------
 export const MUSIC = {
-  /** Chemin relatif à public/, ex. "music/track.mp3". null = vidéo muette. */
-  src: null as string | null,
+  /** Chemin relatif à public/, ex. "music/track.mp3". null = vidéo muette.
+   *  "music/demo.mp3" = musique de démo composée pour ce montage (120 BPM). */
+  src: "music/demo.mp3" as string | null,
   /** Début de l'extrait dans le morceau, en secondes. */
   startFrom: 0,
-  volume: 1,
+  volume: 0.85,
   fadeIn: 0.3,
   fadeOut: 1.2,
+};
+
+// ------------------------------------------------------------
+//  BRUITAGES : placés automatiquement à chaque transition
+//  (whoosh, déclencheur photo sur les coupes rapides, cloche à la fin…).
+//  Fichiers dans public/sfx/. volume 0 = aucun bruitage.
+// ------------------------------------------------------------
+export const SFX = {
+  volume: 0.6,
 };
 
 // ------------------------------------------------------------
@@ -135,9 +145,9 @@ export const TIMELINE = {
   fps: 60,
   calendar: 0, // le calendrier défile jusqu'au 31 décembre
   open: 3.0, // le 31 s'ouvre sur la première photo, puis les photos s'enchaînent
-  wall: 20.4, // on recule : le mur de toutes les photos
-  final: 23.2, // dernière photo, plan lent
-  close: 24.8, // elle se referme en rond : le 1er janvier 2027
+  wall: 19.0, // on recule : le mur de toutes les photos
+  final: 23.0, // dernière photo, plan lent
+  close: 25.0, // elle se referme en rond : le 1er janvier 2027
   end: 30.0,
 }
 

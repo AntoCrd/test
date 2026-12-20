@@ -5,7 +5,7 @@ Vidéo « récap de mon année » de 30 s, 60 fps, H.264, en deux formats issus 
 - `out/recap-2026-vertical.mp4` : 1080×1920 (Reels / TikTok / Stories)
 - `out/recap-2026-horizontal.mp4` : 1920×1080 (YouTube / LinkedIn)
 
-> Un « inside ma vie » en film, quasiment sans texte : le calendrier iOS défile jusqu'au 31 décembre, le 31 s'ouvre sur les photos, qui s'enchaînent avec des transitions variées en accélérant, un mur 3D de toutes les photos, puis une dernière photo qui se referme sur le 1er janvier 2027. Version actuelle : **sans photos ni musique**. Les photos sont remplacées par des fonds flous (effet bokeh), pré-générés dans `public/placeholders/`, et la vidéo est muette.
+> Un « inside ma vie » en film, quasiment sans texte : le calendrier iOS défile jusqu'au 31 décembre, le 31 s'ouvre sur les photos, qui s'enchaînent avec des transitions variées en accélérant, un mur 3D de toutes les photos, puis une dernière photo qui se referme sur le 1er janvier 2027. Version actuelle : **sans photos**, remplacées par des fonds flous (effet bokeh) pré-générés dans `public/placeholders/`. Le son est une **musique de démo et des bruitages** composés pour ce montage (voir plus bas).
 
 ## Installation
 
@@ -57,10 +57,16 @@ Le seul texte de la vidéo est celui du calendrier : `CALENDAR` (année et noms 
 
 Les coupes : par défaut, les photos se partagent `open` → `wall` en accélérant. `CUTS.sequenceCuts` permet de forcer tes propres instants (un par photo de `SEQUENCE`).
 
+### Musique de démo et bruitages
+- `public/music/demo.mp3` : morceau original de 30 s à 120 BPM, synthétisé par `scripts/demo-audio.py` (aucun sample, aucun droit). Il suit le montage : nappe pendant le calendrier, la musique démarre quand le 31 s'ouvre, ça monte avec un roulement jusqu'au mur de photos (le « drop » à 19 s), respiration sur la dernière photo, cloche quand le rond devient le 1er janvier.
+- `public/sfx/` : bruitages courts (tics de molette du calendrier, whooshes, déclencheur photo, cloche…). `src/components/SoundEffects.tsx` les place automatiquement à chaque transition : si tu changes les photos ou les timings, ils suivent.
+- `SFX.volume` dans `config.ts` règle les bruitages (0 = aucun) ; `MUSIC.volume` la musique.
+- Pour régénérer l'audio de démo : `python3 scripts/demo-audio.py` (nécessite numpy et scipy).
+
 ### Ajouter la musique
-1. Mets le fichier dans `public/music/` (MP3, M4A ou WAV).
+1. Mets le fichier dans `public/music/` (MP3, M4A ou WAV). Il remplace la musique de démo.
 2. Dans `MUSIC`, renseigne `src: "music/mon-son.mp3"` et `startFrom` (début de l'extrait, en secondes). Tu peux aussi régler le volume et les fondus.
-3. Lance `npm run beats` : il détecte le tempo et les beats de l'extrait et écrit `src/beats.generated.ts`. Avec `CUTS.snapToBeats: true`, chaque coupe se déplace sur le beat le plus proche.
+3. Lance `npm run beats` (il remplace la grille de la musique de démo) : il détecte le tempo et les beats de l'extrait et écrit `src/beats.generated.ts`. Avec `CUTS.snapToBeats: true`, chaque coupe se déplace sur le beat le plus proche.
 4. `npm run render`.
 
 ### Couleurs et typo
