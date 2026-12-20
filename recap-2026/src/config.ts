@@ -5,7 +5,7 @@
  *  - Photos     : section PHOTOS (fichiers dans public/photos/)
  *  - Textes     : section TEXTS (titre, signature, chiffres)
  *  - Cartes     : section CARDS (une carte par mois, avec lieu)
- *  - Montage    : section MONTAGE (photos + mots en surimpression)
+ *  - Montage    : section MONTAGE (photos + cartons façon bande-annonce)
  *  - Musique    : section MUSIC (fichier dans public/music/)
  *  - Couleurs   : section COLORS
  *  - Timings    : section TIMELINE (en secondes)
@@ -60,19 +60,20 @@ export type PhotoId = keyof typeof PHOTOS;
 // ------------------------------------------------------------
 export const TEXTS = {
   /** Petit texte au-dessus du gros "2026" d'ouverture. */
-  kicker: "MON ANNÉE EN FRANCE",
+  kicker: "UN FILM DE TON NOM",
   title: "2026",
   /** À la fin, le dernier chiffre roule pour afficher cette année. */
   next: "2027",
   /** Petit texte au-dessus de "2027" une fois le chiffre roulé. */
-  endKicker: "RENDEZ-VOUS EN",
+  endKicker: "LA SUITE EN",
   /** Ta signature, en bas à la fin (pseudo Insta, nom…). */
   handle: "@ton.pseudo",
 };
 
 // ------------------------------------------------------------
-//  CARTES : une photo par mois, qui s'empilent en 3D.
-//  `label` = le gros mot derrière la carte, `place` = petit texte dessous.
+//  CARTES : une photo par mois = un chapitre, elles s'empilent en 3D.
+//  `label` = le gros mot derrière la carte, `place` = petit texte dessous
+//  ("CHAPITRE 05 · FRANCE").
 // ------------------------------------------------------------
 export const CARDS: { photo: PhotoId; label: string; place: string }[] = [
   { photo: "jan", label: "Janvier", place: "France" },
@@ -90,17 +91,20 @@ export const CARDS: { photo: PhotoId; label: string; place: string }[] = [
 ];
 
 // ------------------------------------------------------------
-//  MONTAGE RAPIDE : une photo par beat, avec des mots en gros.
-//  `words[i].from` = index de la photo à partir de laquelle le mot s'affiche.
+//  MONTAGE FAÇON BANDE-ANNONCE : coupes rapides sur le beat,
+//  entrecoupées de cartons noirs avec un mot en gros.
+//  `titles[i].at` = position du carton dans la suite de photos
+//  (0 = avant la 1re photo, 5 = après la 5e…).
 // ------------------------------------------------------------
 export const MONTAGE = {
   photos: ["best1", "mar", "best2", "jun", "aug", "best3", "oct", "may", "best4", "sep", "feb", "jul", "nov", "best1", "dec"] as PhotoId[],
-  words: [
-    { text: "Les soirées", from: 0 },
-    { text: "Les potes", from: 4 },
-    { text: "Les vacances", from: 8 },
-    { text: "Et tout le reste", from: 12 },
+  titles: [
+    { text: "Une année", at: 0 },
+    { text: "Douze chapitres", at: 5 },
+    { text: "Un seul film", at: 10 },
   ],
+  /** Durée d'un carton par rapport à celle d'une photo. */
+  titleWeight: 2.6,
 };
 
 // ------------------------------------------------------------
@@ -108,8 +112,8 @@ export const MONTAGE = {
 // ------------------------------------------------------------
 export const STATS: { value: number; label: string }[] = [
   { value: 365, label: "jours" },
-  { value: 12, label: "mois" },
-  { value: 1, label: "seul pays" },
+  { value: 8760, label: "heures" },
+  { value: 525600, label: "minutes" },
 ];
 
 // ------------------------------------------------------------
@@ -157,8 +161,8 @@ export const TIMELINE = {
   calendar: 0, // le calendrier défile jusqu'au 31 décembre
   open: 3.0, // gros "2026" rempli de photos, puis on plonge dedans
   cards: 5.6, // les 12 mois en cartes qui s'empilent
-  montage: 13.0, // montage rapide sur les beats + mots
-  grid: 17.6, // mur de photos en 3D + chiffres
+  montage: 13.0, // montage façon bande-annonce sur les beats
+  grid: 18.2, // mur de photos en 3D + chiffres
   finale: 22.0, // retour du "2026"
   roll: 24.0, // le 6 roule en 7
   outro: 28.0, // sortie, puis retour au calendrier (boucle)
@@ -171,7 +175,7 @@ export const TIMELINE = {
 //  chaque coupe est déplacée sur le beat le plus proche (snapToBeats).
 //  Tu peux aussi forcer tes propres instants (en secondes) :
 //    cardCuts: [5.6, 6.2, ...]       (un instant par carte)
-//    montageCuts: [13.0, 13.3, ...]  (un instant par photo du montage)
+//    montageCuts: [13.0, 13.3, ...]  (un instant par plan du montage, cartons compris)
 // ------------------------------------------------------------
 export const CUTS = {
   snapToBeats: true,

@@ -60,7 +60,7 @@ export const Grid: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fp
     const st = STATS[si];
     const pin = spr(t, s0, fps, { damping: 22, stiffness: 190 });
     const pout = prog(t, s0 + dur - 0.16, s0 + dur, Easing.bezier(0.6, 0, 0.9, 0.4));
-    const count = st.value >= 10 ? Math.round(st.value * prog(t, s0, s0 + dur * 0.62, easeOut)) : st.value;
+    const count = (st.value >= 10 ? Math.round(st.value * prog(t, s0, s0 + dur * 0.62, easeOut)) : st.value).toLocaleString("fr-FR");
     const S = L.stat;
     stat = (
       <div
@@ -68,14 +68,15 @@ export const Grid: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fp
           position: "absolute",
           left: 0,
           width: L.W,
-          top: S.cy - S.size * 0.55,
+          top: S.cy,
+          marginTop: -S.size * 0.55,
           textAlign: "center",
           color: COLORS.text,
           opacity: clamp01(pin) * (1 - pout),
           transform: `translateY(${(1 - clamp01(pin)) * 80 - pout * 80}px) scale(${0.92 + 0.08 * clamp01(pin)})`,
         }}
       >
-        <div style={{ fontSize: S.size, lineHeight: 1, fontWeight: 800, letterSpacing: "-0.05em", fontVariantNumeric: "tabular-nums" }}>{count}</div>
+        <div style={{ fontSize: Math.min(S.size, (L.W * 0.9) / (String(st.value.toLocaleString("fr-FR")).length * 0.62)), lineHeight: 1, fontWeight: 800, letterSpacing: "-0.05em", fontVariantNumeric: "tabular-nums" }}>{count}</div>
         <div style={{ fontSize: S.labelSize, fontWeight: 700, letterSpacing: "0.14em", marginTop: S.size * 0.06 }}>{st.label.toUpperCase()}</div>
       </div>
     );

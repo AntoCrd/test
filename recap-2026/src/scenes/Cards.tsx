@@ -124,7 +124,7 @@ export const Cards: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, f
         opacity: o * 0.75,
       }}
     >
-      {String(i + 1).padStart(2, "0")} / {String(CARDS.length).padStart(2, "0")} · {CARDS[i].place.toUpperCase()}
+      CHAPITRE {String(i + 1).padStart(2, "0")} · {CARDS[i].place.toUpperCase()}
     </div>
   );
 
