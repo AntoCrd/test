@@ -4,7 +4,7 @@
  * ============================================================
  *  - Photos     : section PHOTOS (fichiers dans public/photos/)
  *  - Mois       : section MONTHS
- *  - Chapitres  : section CHAPTERS (les saisons, ou ce que tu veux)
+ *  - Widgets    : section BENTO (photos + chiffres de l'année)
  *  - Fin        : section ENDING (+ SIGNATURE)
  *  - Musique    : section MUSIC (fichier dans public/music/)
  *  - Couleurs   : section COLORS
@@ -46,15 +46,11 @@ export const PHOTOS = {
   nov: { src: null, placeholder: { kind: "mountain", colors: ["#E2E1E4", "#B6B3BC", "#8B8794", "#F2EEE8"], seed: 11 } },
   dec: { src: null, placeholder: { kind: "city", colors: ["#DCDDEA", "#A9AAC4", "#76789A", "#F3EAD6"], seed: 12 } },
 
-  // Photos des chapitres (saisons). Tu peux aussi réutiliser les photos des mois.
-  winter1: { src: null, placeholder: { kind: "mountain", colors: ["#E4EAF0", "#B4C3D1", "#8597A9", "#F8F4EC"], seed: 21 } },
-  winter2: { src: null, placeholder: { kind: "city", colors: ["#E1E2EA", "#B2B4C6", "#80839C", "#F4ECDF"], seed: 22 } },
-  spring1: { src: null, placeholder: { kind: "hills", colors: ["#EAF0E2", "#C3D5AE", "#93AE7C", "#FBF5E1"], seed: 23 } },
-  spring2: { src: null, placeholder: { kind: "hills", colors: ["#F4E8EA", "#DDBFC2", "#B38E92", "#FDF4E6"], seed: 24 } },
-  summer1: { src: null, placeholder: { kind: "sea", colors: ["#D8EBF2", "#86BCCF", "#5893AA", "#FFF2D6"], seed: 25 } },
-  summer2: { src: null, placeholder: { kind: "sea", colors: ["#F6E5D2", "#E5BC93", "#BE8D62", "#FFF6E4"], seed: 26 } },
-  autumn1: { src: null, placeholder: { kind: "hills", colors: ["#F3E5D6", "#DBAC84", "#AE7752", "#FCEEDB"], seed: 27 } },
-  autumn2: { src: null, placeholder: { kind: "city", colors: ["#EEE6DD", "#CDB59C", "#9F8466", "#FAF0E0"], seed: 28 } },
+  // Photos des widgets (grille "bento"). Tu peux aussi réutiliser les photos des mois.
+  best1: { src: null, placeholder: { kind: "sea", colors: ["#D8EBF2", "#86BCCF", "#5893AA", "#FFF2D6"], seed: 25 } },
+  best2: { src: null, placeholder: { kind: "hills", colors: ["#F3E5D6", "#DBAC84", "#AE7752", "#FCEEDB"], seed: 27 } },
+  best3: { src: null, placeholder: { kind: "city", colors: ["#E1E2EA", "#B2B4C6", "#80839C", "#F4ECDF"], seed: 22 } },
+  best4: { src: null, placeholder: { kind: "mountain", colors: ["#E4EAF0", "#B4C3D1", "#8597A9", "#F8F4EC"], seed: 21 } },
 
 } satisfies Record<string, PhotoDef>;
 
@@ -79,37 +75,41 @@ export const MONTHS: { label: string; short: string; photo: PhotoId }[] = [
 ];
 
 // ------------------------------------------------------------
-//  CHAPITRES : cartes enchaînées entre TIMELINE.chapters et TIMELINE.mosaic
-//  (temps réparti à parts égales). Par défaut les 4 saisons, mais tu peux
-//  mettre des lieux ("Bretagne"), des moments ("Le permis"), etc.
-//  Le titre est surligné en jaune. badge: "" pour masquer la pastille.
+//  WIDGETS (grille façon keynote Apple) entre TIMELINE.bento et TIMELINE.mosaic.
+//  La grande tuile reprend la photo de Décembre du carrousel.
+//  Les chiffres comptent de 0 jusqu'à `value`. Remplace-les par les tiens
+//  (ex. { value: 1240, label: "km parcourus" }, { value: 14, label: "concerts" }).
 // ------------------------------------------------------------
-export const CHAPTERS: { title: string; subtitle: string; badge: string; photos: PhotoId[] }[] = [
-  { title: "Hiver", subtitle: "Janvier – Mars", badge: "Favoris", photos: ["winter1", "winter2"] },
-  { title: "Printemps", subtitle: "Avril – Juin", badge: "Favoris", photos: ["spring1", "spring2"] },
-  { title: "Été", subtitle: "Juillet – Septembre", badge: "Favoris", photos: ["summer1", "summer2"] },
-  { title: "Automne", subtitle: "Octobre – Décembre", badge: "Favoris", photos: ["autumn1", "autumn2"] },
-];
+export const BENTO = {
+  title: "Mon année",
+  stats: [
+    { value: 365, label: "jours" },
+    { value: 52, label: "semaines" },
+    { value: 12, label: "mois" },
+  ] as { value: number; label: string; suffix?: string }[],
+  /** Photos des petites tuiles (la 3e n'apparaît qu'en vertical). */
+  photos: ["best1", "best2", "best3"] as PhotoId[],
+};
 
 // ------------------------------------------------------------
 //  AUTRES PHOTOS
 // ------------------------------------------------------------
 export const SCENE_PHOTOS = {
-  /** Photo qui sort du 31 décembre (et qui devient la grande photo de Janvier). */
+  /** Photo qui sort du 31 décembre (et devient la carte de Janvier). */
   pop: "jan" as PhotoId,
   /** Photos de la mosaïque finale (répétées si besoin pour remplir la grille). */
-  mosaic: ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "winter1", "spring1", "summer1", "autumn1", "winter2", "spring2", "summer2", "autumn2"] as PhotoId[],
+  mosaic: ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "best1", "best2", "best3", "best4"] as PhotoId[],
 };
 
 // ------------------------------------------------------------
 //  FIN : cartes de texte sur la mosaïque assombrie, enchaînées
 //  entre TIMELINE.ending et TIMELINE.outro.
-//  `highlight` = mot surligné en jaune (optionnel).
+//  `highlight` = mot surligné en jaune (optionnel). \n = retour à la ligne.
 // ------------------------------------------------------------
 export const ENDING: { small?: string; big: string; highlight?: string }[] = [
-  { small: "JAN – DÉC", big: "2026" },
-  { big: "2026 DONE !" },
-  { big: "Otw to 2027", highlight: "2027" },
+  { small: "JANVIER – DÉCEMBRE", big: "2026" },
+  { big: "Merci pour\ncette année." },
+  { big: "En route\nvers 2027", highlight: "2027" },
 ];
 /** Signature discrète sous la dernière carte ("" pour masquer). */
 export const SIGNATURE = "@tonpseudo";
@@ -161,9 +161,9 @@ export const TIMELINE = {
   fps: 60,
   calendar: 0, // le calendrier défile de janvier au 31 décembre
   pop: 3.0, // la photo sort du 31
-  months: 4.4, // défilement des mois
-  chapters: 11.4, // cartes chapitres (saisons)
-  mosaic: 16.0, // mosaïque de toutes les photos
+  months: 4.3, // carrousel des 12 mois
+  bento: 11.6, // grille de widgets (photos + chiffres)
+  mosaic: 16.4, // mur de toutes les photos
   ending: 20.0, // textes de fin sur la mosaïque assombrie
   outro: 27.6, // fondu au noir puis retour au calendrier (boucle)
   end: 30.0,
@@ -181,6 +181,4 @@ export const CUTS = {
   /** Délai avant la 1re coupe de mois (la sidebar finit d'arriver). */
   monthsLead: 0.35,
   monthCuts: null as number[] | null,
-  /** Instants des changements de photo dans les chapitres (sinon répartis). */
-  chapterCuts: null as number[] | null,
 };

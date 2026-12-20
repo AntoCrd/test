@@ -25,29 +25,34 @@ export const Ending: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, 
         const tEnd = last ? TIMELINE.outro + 0.1 : TIMELINE.ending + (ci + 1) * span + 0.25;
         if (t < t0 - 0.05 || t > tEnd + 0.4) return null;
         const exit = prog(t, tEnd - 0.3, tEnd + 0.15, easeInOut);
-        const size = Math.min(E.bigSize, E.maxW / (card.big.length * 0.56));
-        const words = card.big.split(" ");
-        const hlStart = t0 + 0.15 + words.length * 0.07;
+        const lines = card.big.split("\n");
+        const longest = Math.max(...lines.map((l) => l.length));
+        const size = Math.min(E.bigSize, E.maxW / (longest * 0.56));
+        const nWords = card.big.split(/\s+/).length;
+        const hlStart = t0 + 0.15 + nWords * 0.07;
         const hl = prog(t, hlStart, hlStart + 0.45, easeInOut);
         const p0 = spr(t, t0 - 0.05, fps, { damping: 200, stiffness: 120 });
+        let wordIndex = 0;
         return (
           <div key={ci} style={{ position: "absolute", left: 0, width: L.W, top: E.cy, transform: "translateY(-50%)", textAlign: "center" }}>
             {card.small && (
-              <div style={{ fontSize: E.smallSize, fontWeight: 600, letterSpacing: E.smallSize * 0.3, color: COLORS.secondary, marginBottom: size * 0.12 }}>
+              <div style={{ fontSize: E.smallSize, fontWeight: 600, letterSpacing: E.smallSize * 0.3, color: COLORS.secondary, marginBottom: size * 0.14 }}>
                 <span style={reveal(p0, exit)}>{card.small}</span>
               </div>
             )}
-            <div style={{ fontSize: size, fontWeight: 760, letterSpacing: -size * 0.035, lineHeight: 1.05, color: COLORS.text, whiteSpace: "nowrap" }}>
-              {words.map((w, wi) => {
-                const p = spr(t, t0 + wi * 0.07, fps, { damping: 22, stiffness: 130 });
-                return (
-                  <React.Fragment key={wi}>
-                    <span style={reveal(p, exit)}>{card.highlight === w ? <Highlight progress={hl}>{w}</Highlight> : w}</span>
-                    {wi < words.length - 1 ? " " : ""}
-                  </React.Fragment>
-                );
-              })}
-            </div>
+            {lines.map((line, li) => (
+              <div key={li} style={{ fontSize: size, fontWeight: 760, letterSpacing: -size * 0.035, lineHeight: 1.06, color: COLORS.text, whiteSpace: "nowrap" }}>
+                {line.split(" ").map((w, wi, arr) => {
+                  const p = spr(t, t0 + wordIndex++ * 0.07, fps, { damping: 22, stiffness: 130 });
+                  return (
+                    <React.Fragment key={wi}>
+                      <span style={reveal(p, exit)}>{card.highlight === w ? <Highlight progress={hl}>{w}</Highlight> : w}</span>
+                      {wi < arr.length - 1 ? " " : ""}
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            ))}
             {last && SIGNATURE && (
               <div style={{ marginTop: size * 0.32, fontSize: E.smallSize, fontWeight: 500, color: COLORS.secondary }}>
                 <span style={reveal(spr(t, t0 + 0.5, fps, { damping: 200, stiffness: 120 }), exit)}>{SIGNATURE}</span>

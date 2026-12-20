@@ -40,23 +40,18 @@ Ordre conseillé après une modification : `npm run check-photos && npm run beat
    - `placeholder` ne sert que tant que `src` vaut `null`. Tu peux le laisser.
 3. Tu peux ajouter autant d'entrées que tu veux (`concert`, `plage2`…) et les utiliser ailleurs dans la config.
 
-Une photo par mois dans `MONTHS` (champ `photo`). Les autres photos se règlent dans `SCENE_PHOTOS` :
-- `pop` : la photo qui sort du 31 décembre ;
-- `mosaic` : les photos de la mosaïque de fin.
+Une photo par mois dans `MONTHS` (champ `photo`) : ce sont les cartes du carrousel. Les autres photos se règlent ailleurs :
+- `SCENE_PHOTOS.pop` : la photo qui sort du 31 décembre (par défaut, celle de janvier) ;
+- `BENTO.photos` : les petites tuiles photo de la grille de widgets ;
+- `SCENE_PHOTOS.mosaic` : le mur de photos de la fin.
 
 **Photos trop petites ou floues** : `npm run check-photos` signale toute photo dont le petit côté fait moins de 1080 px, ou dont la netteté est trop faible. Les photos signalées restent dans les vignettes et la mosaïque, mais ne sont plus utilisées en grand (la grande photo garde alors le visuel de remplacement). Le rendu rappelle la liste au démarrage.
 
-### Changer les chapitres (saisons)
-`CHAPTERS` est une liste de cartes. Par défaut ce sont les 4 saisons : Hiver, Printemps, Été, Automne. Chaque carte a :
-- un `title`, surligné en jaune (ça peut aussi être un lieu, « Bretagne », ou un moment, « Le permis ») ;
-- un `subtitle` (« Avril – Juin ») ;
-- une pastille `badge` (« Favoris » ; `""` pour la masquer) ;
-- 2 `photos` (`winter1`, `spring2`… ou des photos des mois).
-
-Les cartes s'enchaînent entre `TIMELINE.chapters` et `TIMELINE.mosaic`, avec le temps réparti à parts égales. Des barres de progression façon Souvenirs indiquent le chapitre en cours.
+### Changer les widgets (chiffres de l'année)
+`BENTO.stats` contient les tuiles chiffres. Par défaut : 365 jours, 52 semaines, 12 mois. Mets les tiens, par exemple `{ value: 1240, label: "km parcourus" }` ou `{ value: 14, label: "concerts" }`. Les chiffres comptent de 0 jusqu'à la valeur. `BENTO.title` est le titre de la grille (« Mon année »). La grande tuile reprend la carte de Décembre du carrousel.
 
 ### Changer les textes
-- `ENDING` : les cartes de texte de fin (« JAN – DÉC / 2026 », « 2026 DONE ! », « Otw to 2027 »), avec un mot surligné en option (`highlight`).
+- `ENDING` : les cartes de texte de fin (« JANVIER – DÉCEMBRE / 2026 », « Merci pour cette année. », « En route vers 2027 »), avec un mot surligné en option (`highlight`).
 - `SIGNATURE` : ton pseudo, affiché discrètement sous la dernière carte.
 - `CALENDAR` : année et noms des mois du calendrier d'ouverture.
 - `MONTHS` : noms longs (barre horizontale) et courts (bande verticale).
@@ -65,8 +60,8 @@ Les cartes s'enchaînent entre `TIMELINE.chapters` et `TIMELINE.mosaic`, avec le
 `TIMELINE` donne l'instant de début de chaque scène, en secondes. Les animations internes sont relatives à ces repères : décaler `mosaic` de 0,5 s décale toute la scène.
 
 Les coupes de photos sont dans `CUTS` :
-- par défaut, elles sont régulières (12 mois répartis entre `months + monthsLead` et `chapters`) ;
-- `monthCuts: [4.3, 4.9, …]` (12 valeurs) ou `chapterCuts` pour forcer tes propres instants.
+- par défaut, elles sont régulières (12 mois répartis entre `months + monthsLead` et `bento`) ;
+- `monthCuts: [4.3, 4.9, …]` (12 valeurs) pour forcer tes propres instants.
 
 ### Ajouter la musique
 1. Mets le fichier dans `public/music/` (MP3, M4A ou WAV).
@@ -79,8 +74,8 @@ Les coupes de photos sont dans `CUTS` :
 
 ## Mise en page par format
 `src/layout.ts` contient les positions et tailles propres à chaque format :
-- **vertical** : calendrier pleine largeur, bande de mois en haut, photos plus grandes et centrées, titres plus gros. Rien d'important dans les 250 px du haut et du bas, sauf la mosaïque, qui est volontairement plein cadre.
-- **horizontal** : calendrier en colonne centrée, barre des mois à gauche et photo à droite, carte de chapitre photo à gauche et texte à droite, mosaïque 6×4.
+- **vertical** : calendrier pleine largeur, grandes cartes du carrousel avec les voisines qui dépassent, widgets sur 2 colonnes, titres plus gros. Rien d'important dans les 250 px du haut et du bas, sauf la mosaïque, qui est volontairement plein cadre.
+- **horizontal** : calendrier en colonne centrée, carrousel avec 2 voisines visibles de chaque côté, widgets sur 4 colonnes, mosaïque 6×4.
 
 ## Structure
 
@@ -88,7 +83,7 @@ Les coupes de photos sont dans `CUTS` :
 src/config.ts            ← tes données
 src/layout.ts            ← mise en page vertical / horizontal
 src/Recap.tsx            ← enchaînement des scènes + musique
-src/scenes/              ← Calendar (défilement janv. → 31 déc.), Library (mois + chapitres), Mosaic, Ending (textes de fin)
+src/scenes/              ← Calendar (défilement janv. → 31 déc.), Carousel (12 mois), Bento (widgets), Mosaic, Ending (textes de fin)
 scripts/render.ts        ← rendu des MP4 et des stills
 scripts/beats.ts         ← analyse des beats
 scripts/check-photos.ts  ← contrôle taille/netteté
