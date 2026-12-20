@@ -1,0 +1,67 @@
+/**
+ * npm run render                -> out/recap-2026-vertical.mp4 + out/recap-2026-horizontal.mp4
+ * npm run render -- vertical    -> un seul format
+ * npm run stills                -> une image toutes les 2 s dans out/stills/<format>/
+ */
+import { bundle } from "@remotion/bundler";
+import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
+import fs from "fs";
+import path from "path";
+import { TIMELINE } from "../src/config";
+import { NOT_FOR_LARGE } from "../src/photo-report.generated";
+
+const root = path.resolve(__dirname, "..");
+const args = process.argv.slice(2);
+const stills = args.includes("--stills");
+const every = Number(args.find((a) => a.startsWith("--every="))?.split("=")[1] ?? 2);
+const at = args.find((a) => a.startsWith("--at="))?.split("=")[1];
+const formats = (["vertical", "horizontal"] as const).filter((f) => args.includes(f) || !args.some((a) => a === "vertical" || a === "horizontal"));
+const browserExecutable = [process.env.REMOTION_BROWSER, "/opt/pw-browsers/chromium_headless_shell"].find((p) => p && fs.existsSync(p)) ?? null;
+
+(async () => {
+  if (NOT_FOR_LARGE.length) {
+    console.warn(`⚠️  Photos trop petites/floues, non utilisées en grand : ${NOT_FOR_LARGE.join(", ")}`);
+  }
+  const serveUrl = await bundle({ entryPoint: path.join(root, "src/index.ts"), publicDir: path.join(root, "public") });
+  for (const format of formats) {
+    const inputProps = { format };
+    const composition = await selectComposition({ serveUrl, id: "Recap", inputProps, browserExecutable });
+    if (stills) {
+      const dir = path.join(root, "out/stills", format);
+      fs.mkdirSync(dir, { recursive: true });
+      const times = at ? at.split(",").map(Number) : Array.from({ length: Math.floor(TIMELINE.end / every) }, (_, i) => i * every);
+      for (const s of times) {
+        const frame = Math.min(composition.durationInFrames - 1, Math.round(s * TIMELINE.fps));
+        const output = path.join(dir, `t${s.toFixed(2).padStart(5, "0")}.png`);
+        await renderStill({ serveUrl, composition, inputProps, frame, output, browserExecutable, scale: 0.5 });
+        console.log(`${format} ${s}s -> ${path.relative(root, output)}`);
+      }
+    } else {
+      const outputLocation = path.join(root, `out/recap-2026-${format}.mp4`);
+      let last = -1;
+      await renderMedia({
+        serveUrl,
+        composition,
+        inputProps,
+        codec: "h264",
+        crf: 16,
+        pixelFormat: "yuv420p",
+        colorSpace: "bt709",
+        audioCodec: "aac",
+        outputLocation,
+        browserExecutable,
+        onProgress: ({ progress }) => {
+          const p = Math.floor(progress * 20);
+          if (p !== last) {
+            last = p;
+            console.log(`${format}: ${Math.round(progress * 100)}%`);
+          }
+        },
+      });
+      console.log(`✓ ${path.relative(root, outputLocation)}`);
+    }
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

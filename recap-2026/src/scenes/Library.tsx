@@ -1,0 +1,227 @@
+import React from "react";
+import { AbsoluteFill } from "remotion";
+import { COLORS, LOCATIONS, MONTHS, PhotoId, SCENE_PHOTOS, TIMELINE } from "../config";
+import type { Layout, Rect } from "../layout";
+import { Highlight } from "../components/Highlight";
+import { Bookmark } from "../components/Icons";
+import { Photo, PhotoSequence } from "../components/Photo";
+import { clamp01, easeInOut, lerp, lerpRect, POP, prog, rectStyle, SNAPPY, SOFT, spr } from "../lib/anim";
+import { indexAt, LOCATION_SEGMENTS, MONTH_CUTS } from "../lib/timeline";
+import { calGeometry } from "./Calendar";
+
+const SHADOW = "0 30px 80px rgba(0,0,0,0.16), 0 6px 20px rgba(0,0,0,0.07)";
+const YEAR = 2026;
+
+/** Rectangle, rotation et arrondi de la grande photo selon le temps. */
+const heroState = (L: Layout, t: number, fps: number) => {
+  const g = calGeometry(L);
+  const startD = g.ringD * L.calendar.zoom;
+  const start: Rect = { x: L.W / 2 - startD / 2, y: L.H / 2 - startD / 2, w: startD, h: startD };
+  const pop: Rect = { x: L.W / 2 - L.pop.w / 2, y: L.H / 2 - L.pop.h / 2, w: L.pop.w, h: L.pop.h };
+  const p1 = spr(t, TIMELINE.pop, fps, POP);
+  const p2 = spr(t, TIMELINE.pop + 0.85, fps, { damping: 22, stiffness: 90 });
+  const p3 = spr(t, TIMELINE.locations, fps, { damping: 24, stiffness: 110 });
+  let rect = lerpRect(start, pop, p1);
+  let rot = lerp(-16, -4, p1);
+  let radius = lerp(startD / 2, 30, clamp01(p1 * 1.6));
+  rect = lerpRect(rect, L.months.photo, p2);
+  rot = lerp(rot, 0, p2);
+  radius = lerp(radius, 34, p2);
+  rect = lerpRect(rect, L.location.photo, p3);
+  return { rect, rot, radius };
+};
+
+const MonthPanel: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fps }) => {
+  const m = L.months;
+  const enter = spr(t, TIMELINE.pop + 1.05, fps, SOFT);
+  const exit = spr(t, TIMELINE.locations - 0.1, fps, SOFT);
+  const k = Math.max(0, indexAt(MONTH_CUTS, t));
+  const pk = k === 0 ? 1 : spr(t, MONTH_CUTS[k], fps, SNAPPY);
+  const pos = k === 0 ? 0 : lerp(k - 1, k, pk);
+
+  if (m.mode === "sidebar") {
+    const header = 150;
+    const listH = m.panel.h - header - 24;
+    const total = MONTHS.length * m.rowH;
+    const scroll = Math.max(0, Math.min(total - listH, pos * m.rowH + m.rowH / 2 - listH / 2));
+    const dx = lerp(-(m.panel.w + 120), 0, enter) - (m.panel.w + 120) * exit;
+    return (
+      <div style={{ ...rectStyle(m.panel), transform: `translateX(${dx}px)`, background: COLORS.surface, borderRadius: 34, boxShadow: SHADOW, overflow: "hidden" }}>
+        <div style={{ position: "absolute", left: 36, top: 34, fontSize: 26, fontWeight: 600, color: COLORS.secondary, letterSpacing: 0.2 }}>Bibliothèque</div>
+        <div style={{ position: "absolute", left: 34, top: 66, fontSize: 60, fontWeight: 750, letterSpacing: -1.5, color: COLORS.text }}>{YEAR}</div>
+        <div style={{ position: "absolute", left: 0, right: 0, top: header, height: listH, overflow: "hidden" }}>
+          <div style={{ position: "absolute", left: 0, right: 0, top: -scroll }}>
+            <div
+              style={{
+                position: "absolute",
+                left: 16,
+                right: 16,
+                top: pos * m.rowH + 8,
+                height: m.rowH - 16,
+                borderRadius: 22,
+                background: COLORS.selection,
+              }}
+            />
+            {MONTHS.map((mo, i) => {
+              const active = clamp01(1 - Math.abs(pos - i));
+              return (
+                <div key={i} style={{ position: "absolute", left: 30, right: 30, top: i * m.rowH, height: m.rowH, display: "flex", alignItems: "center", gap: 22 }}>
+                  <Photo id={mo.photo} radius={16} style={{ width: m.thumb, height: m.thumb, flexShrink: 0 }} />
+                  <div style={{ fontSize: m.labelSize, fontWeight: 600, color: active > 0.5 ? "#fff" : COLORS.text, flex: 1 }}>{mo.label}</div>
+                  <div style={{ fontSize: m.labelSize * 0.72, fontWeight: 500, color: active > 0.5 ? "rgba(255,255,255,0.6)" : COLORS.secondary }}>{YEAR}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Vertical : bande horizontale de vignettes qui défile.
+  const chipW = m.rowH;
+  const side = 44;
+  const total = MONTHS.length * chipW + side * 2;
+  const scroll = Math.max(0, Math.min(total - L.W, side + pos * chipW + chipW / 2 - L.W / 2));
+  const dy = lerp(-320, 0, enter) - 420 * exit;
+  return (
+    <div style={{ ...rectStyle(m.panel), transform: `translateY(${dy}px)`, opacity: enter * (1 - exit) }}>
+      <div style={{ position: "absolute", top: 0, left: side - scroll, height: m.panel.h }}>
+        {MONTHS.map((mo, i) => {
+          const active = clamp01(1 - Math.abs(pos - i));
+          return (
+            <div key={i} style={{ position: "absolute", left: i * chipW, width: chipW, top: 0, height: m.panel.h, display: "flex", flexDirection: "column", alignItems: "center" }}>
+              <div
+                style={{
+                  width: m.thumb + 12,
+                  height: m.thumb + 12,
+                  borderRadius: 30,
+                  padding: 6,
+                  boxSizing: "border-box",
+                  background: `rgba(10,10,10,${active})`,
+                  transform: `scale(${1 + 0.06 * active})`,
+                }}
+              >
+                <Photo id={mo.photo} radius={24} style={{ width: m.thumb, height: m.thumb }} />
+              </div>
+              <div
+                style={{
+                  marginTop: 14,
+                  padding: "6px 16px",
+                  borderRadius: 999,
+                  background: `rgba(10,10,10,${active})`,
+                  color: active > 0.5 ? "#fff" : COLORS.text,
+                  fontSize: m.labelSize,
+                  fontWeight: 650,
+                }}
+              >
+                {mo.short}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+const LocationText: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fps }) => {
+  const lo = L.location;
+  return (
+    <>
+      {LOCATIONS.map((loc, i) => {
+        const seg = LOCATION_SEGMENTS[i];
+        const last = i === LOCATIONS.length - 1;
+        const t0 = seg.start + (i === 0 ? 0.35 : 0.12);
+        if (t < t0 - 0.01 || (!last && t > seg.end + 0.01)) return null;
+        const exit = last ? 0 : prog(t, seg.end - 0.22, seg.end, easeInOut);
+        const avail = L.W - lo.textX - (L.W - lo.textX > 900 ? 72 : 64);
+        const size = Math.min(lo.titleSize, avail / (loc.title.length * 0.6));
+        const item = (delay: number) => {
+          const p = spr(t, t0 + delay, fps, { damping: 20, stiffness: 140 });
+          return { opacity: clamp01(p * 1.3) * (1 - exit), transform: `translateY(${(1 - p) * 50 - exit * 40}px)` };
+        };
+        const hl = prog(t, t0 + 0.5, t0 + 0.95, easeInOut);
+        return (
+          <div key={i} style={{ position: "absolute", left: lo.textX, top: lo.textY, width: avail }}>
+            <div style={{ fontSize: size, fontWeight: 780, letterSpacing: -size * 0.04, lineHeight: 1.05, color: COLORS.text, ...item(0) }}>
+              <Highlight progress={hl}>{loc.title}</Highlight>
+            </div>
+            <div style={{ marginTop: 18, fontSize: lo.subtitleSize, fontWeight: 500, color: COLORS.secondary, ...item(0.08) }}>{loc.subtitle}</div>
+            <div style={{ marginTop: 34, ...item(0.16) }}>
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 12,
+                  padding: `${lo.badgeSize * 0.36}px ${lo.badgeSize * 0.7}px ${lo.badgeSize * 0.36}px ${lo.badgeSize * 0.5}px`,
+                  borderRadius: 999,
+                  background: COLORS.surface,
+                  boxShadow: "0 4px 14px rgba(0,0,0,0.08)",
+                  fontSize: lo.badgeSize,
+                  fontWeight: 600,
+                  color: COLORS.text,
+                }}
+              >
+                <Bookmark size={lo.badgeSize * 1.05} color={COLORS.red} />
+                {loc.badge}
+              </span>
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+};
+
+export const Library: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fps }) => {
+  const { rect, rot, radius } = heroState(L, t, fps);
+  const blur = prog(t, TIMELINE.mosaic, TIMELINE.mosaic + 0.45, easeInOut);
+  const out = prog(t, TIMELINE.mosaic + 0.1, TIMELINE.mosaic + 0.55);
+  const redCover = 1 - prog(t, TIMELINE.pop, TIMELINE.pop + 0.3);
+
+  const ids: PhotoId[] = [SCENE_PHOTOS.pop, ...MONTHS.map((m) => m.photo), ...LOCATIONS.flatMap((l) => l.photos)];
+  const cuts = [-1, ...MONTH_CUTS, ...LOCATION_SEGMENTS.flatMap((s) => s.photoCuts)];
+  const k = Math.max(0, indexAt(MONTH_CUTS, t));
+  const chip = prog(t, TIMELINE.months, TIMELINE.months + 0.4) * (1 - prog(t, TIMELINE.locations - 0.2, TIMELINE.locations + 0.1));
+
+  return (
+    <AbsoluteFill style={{ opacity: 1 - out, filter: blur > 0 ? `blur(${blur * 34}px)` : undefined }}>
+      {t < TIMELINE.locations + 0.6 && <MonthPanel L={L} t={t} fps={fps} />}
+      {t >= TIMELINE.locations && <LocationText L={L} t={t} fps={fps} />}
+      <div
+        style={{
+          ...rectStyle(rect),
+          borderRadius: radius,
+          overflow: "hidden",
+          transform: `rotate(${rot}deg) scale(${1 + blur * 0.05})`,
+          boxShadow: SHADOW,
+          background: "#ddd",
+        }}
+      >
+        <PhotoSequence ids={ids} cuts={cuts} t={t} fps={fps} large />
+        {redCover > 0 && <div style={{ position: "absolute", inset: 0, background: COLORS.red, opacity: redCover }} />}
+        {chip > 0 && (
+          <div
+            style={{
+              position: "absolute",
+              left: 28,
+              bottom: 28,
+              padding: "14px 26px",
+              borderRadius: 999,
+              background: "rgba(255,255,255,0.78)",
+              backdropFilter: "blur(20px)",
+              fontSize: L.months.mode === "strip" ? 40 : 34,
+              fontWeight: 650,
+              color: COLORS.text,
+              opacity: chip,
+              transform: `translateY(${(1 - chip) * 20}px)`,
+            }}
+          >
+            {MONTHS[k].label} {YEAR}
+          </div>
+        )}
+      </div>
+    </AbsoluteFill>
+  );
+};
