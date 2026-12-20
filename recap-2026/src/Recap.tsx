@@ -4,14 +4,15 @@ import { COLORS, FONT_FAMILY, MUSIC, TIMELINE } from "./config";
 import { Format, LAYOUTS } from "./layout";
 import { easeInOut, prog } from "./lib/anim";
 import { Calendar } from "./scenes/Calendar";
+import { EndCalendar } from "./scenes/EndCalendar";
 import { Final } from "./scenes/Final";
 import { Grid } from "./scenes/Grid";
 import { Reel } from "./scenes/Reel";
 import { SoundEffects } from "./components/SoundEffects";
 
-export type RecapProps = { format: Format };
+export type RecapProps = { format: Format; music?: boolean };
 
-export const Recap: React.FC<RecapProps> = ({ format }) => {
+export const Recap: React.FC<RecapProps> = ({ format, music = true }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const L = LAYOUTS[format];
@@ -23,7 +24,7 @@ export const Recap: React.FC<RecapProps> = ({ format }) => {
 
   return (
     <AbsoluteFill style={{ background: COLORS.background, fontFamily: FONT_FAMILY, WebkitFontSmoothing: "antialiased", overflow: "hidden" }}>
-      {MUSIC.src && (
+      {music && MUSIC.src && (
         <Audio
           src={staticFile(MUSIC.src)}
           startFrom={Math.round(MUSIC.startFrom * fps)}
@@ -42,7 +43,7 @@ export const Recap: React.FC<RecapProps> = ({ format }) => {
       {t >= T.wall && t < T.final + 0.45 && <Grid L={L} t={t} fps={fps} />}
       {t >= T.close && endOut < 1 && (
         <AbsoluteFill style={{ opacity: 1 - endOut }}>
-          <Calendar L={L} t={t} fps={fps} ending />
+          <EndCalendar L={L} t={t} fps={fps} />
         </AbsoluteFill>
       )}
       {t >= T.final - 0.35 && t < T.close + 0.62 && <Final L={L} t={t} />}

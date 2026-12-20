@@ -106,7 +106,8 @@ export const CALENDAR = {
 // ------------------------------------------------------------
 export const MUSIC = {
   /** Chemin relatif à public/, ex. "music/track.mp3". null = vidéo muette.
-   *  "music/demo.mp3" = musique de démo composée pour ce montage (120 BPM). */
+   *  "music/demo.mp3" = musique de démo pop/dance composée pour ce montage (120 BPM).
+   *  Pour poster avec un son de la bibliothèque Instagram/TikTok : `npm run render -- --no-music`. */
   src: "music/demo.mp3" as string | null,
   /** Début de l'extrait dans le morceau, en secondes. */
   startFrom: 0,
@@ -116,12 +117,14 @@ export const MUSIC = {
 };
 
 // ------------------------------------------------------------
-//  BRUITAGES : placés automatiquement à chaque transition
-//  (whoosh, déclencheur photo sur les coupes rapides, cloche à la fin…).
+//  BRUITAGES : placés automatiquement aux moments clés
+//  (tics du calendrier, ouverture, montée vers le mur, fermeture, 2027…).
 //  Fichiers dans public/sfx/. volume 0 = aucun bruitage.
 // ------------------------------------------------------------
 export const SFX = {
   volume: 0.6,
+  /** true = un whoosh à chaque transition entre les photos (désactivé : trop chargé). */
+  transitions: false,
 };
 
 // ------------------------------------------------------------
@@ -147,7 +150,9 @@ export const TIMELINE = {
   open: 3.0, // le 31 s'ouvre sur la première photo, puis les photos s'enchaînent
   wall: 19.0, // on recule : le mur de toutes les photos
   final: 23.0, // dernière photo, plan lent
-  close: 25.0, // elle se referme en rond : le 1er janvier 2027
+  close: 25.0, // elle se referme en rond : le 31 décembre 2026
+  newYear: 26.4, // le calendrier défile jusqu'au 1er janvier 2027
+  yearView: 27.4, // dézoom sur la vue Année « 2027 »
   end: 30.0,
 }
 

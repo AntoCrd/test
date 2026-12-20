@@ -1,5 +1,5 @@
 """
-Musique de démo et bruitages, entièrement synthétisés (aucun sample externe, aucun droit d'auteur).
+Musique de démo (pop/dance, 120 BPM) et bruitages, entièrement synthétisés (aucun sample externe, aucun droit d'auteur).
 
   python3 scripts/demo-audio.py      (nécessite numpy et scipy ; ffmpeg pour le mp3)
 
@@ -19,7 +19,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 rng = np.random.default_rng(7)
 
 # repères (doivent correspondre à TIMELINE dans src/config.ts)
-OPEN, WALL, FINAL, CLOSE, END = 3.0, 19.0, 23.0, 25.0, 30.0
+OPEN, WALL, FINAL, CLOSE, NEWYEAR, YEARVIEW, END = 3.0, 19.0, 23.0, 25.0, 26.4, 27.4, 30.0
 BEAT = 0.5  # 120 BPM
 BAR = 2.0
 
@@ -206,131 +206,198 @@ def bell(f, dur=3.0, level=1.0):
 
 
 # ---------------------------------------------------------------- morceau
-# Am9 - Fmaj7 - C - G, une mesure (2 s) par accord
+# Pop / dance, 120 BPM, I-V-vi-IV en do majeur : C - G - Am - F (une mesure = 2 s)
 CHORDS = [
-    ([57, 60, 64, 67, 71], 33),
-    ([53, 57, 60, 64, 69], 29),
-    ([55, 60, 64, 67, 72], 36),
-    ([55, 59, 62, 67, 71], 31),
+    ([60, 64, 67, 72], 36),
+    ([59, 62, 67, 71], 31),
+    ([57, 60, 64, 69], 33),
+    ([57, 60, 65, 69], 29),
 ]
-ARP = [0, 2, 4, 3, 1, 3, 4, 2]
+
+FORMANTS = {"ah": (800, 1150, 2900), "oh": (450, 800, 2830), "ee": (300, 2200, 3000), "oo": (325, 700, 2530)}
+
+
+def vox(m, dur, vowel="ah", level=1.0):
+    """Voix découpée façon « vocal chop » (synthèse par formants, sans paroles)."""
+    t = tl(dur)
+    f = mtof(m) * (1 + 0.006 * np.sin(2 * np.pi * 5.5 * t) * np.minimum(1, t / 0.15))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    src = np.zeros_like(t)
+    for k in range(1, 40):
+        if k * f.max() > 12000:
+            break
+        src += np.sin(k * ph) / k
+    src += filt(noise(dur), "highpass", 3000) * 0.08
+    out = np.zeros_like(t)
+    for F, g in zip(FORMANTS[vowel], (1.0, 0.6, 0.25)):
+        out += filt(src, "bp", (F * 0.9, F * 1.1)) * g
+    a = np.minimum(1, t / 0.012) * np.clip((dur - t) / 0.06, 0, 1)
+    return out * a * 1.4 * level
+
+
+def stab(notes, dur=0.2, lp=5000, level=1.0):
+    """Accord court façon piano house."""
+    t = tl(dur)
+    out = np.zeros_like(t)
+    for m in notes:
+        f = mtof(m)
+        for k in range(1, 7):
+            out += np.sin(2 * np.pi * k * f * t) / (k**1.2) * np.exp(-t * (6 + k * 3))
+    out = filt(out, "lowpass", lp)
+    return out * np.minimum(1, t / 0.003) * 0.16 * level
+
+
+def supersaw(notes, dur, lp, level=1.0):
+    t = tl(dur)
+    out = np.zeros((len(t), 2))
+    for m in notes:
+        f = mtof(m)
+        for det, pan in ((-0.18, -0.9), (-0.07, -0.4), (0.0, 0.0), (0.07, 0.4), (0.18, 0.9)):
+            out += stereo(saw(f * 2 ** (det / 12), t + rng.random(), nh=min(30, int(11000 / f))), pan)
+    out = filt(out, "lowpass", lp)
+    a = np.minimum(1, t / 0.02) * np.minimum(1, (dur - t) / 0.05)
+    return out * a[:, None] * 0.03 * level
+
+
+def shaker(level=1.0):
+    t = tl(0.05)
+    return filt(noise(0.05), "bp", (6000, 12000)) * np.exp(-t * 90) * np.minimum(1, t / 0.006) * 0.22 * level
+
+
+# accroche des voix : (temps en beats, degré dans l'accord, voyelle, durée en beats)
+HOOK = [(0.0, 3, "ah", 0.5), (0.75, 2, "oh", 0.4), (1.5, 3, "ee", 0.4), (2.0, 1, "ah", 0.5), (2.75, 2, "oh", 0.4), (3.25, 3, "ah", 0.6)]
 
 
 def chord_at(t):
-    i = int(np.floor((t - OPEN) / BAR)) % 4
+    i = int(np.floor((t + 1e-6 - OPEN) / BAR)) % 4
     return CHORDS[i]
 
 
 def music():
     N = secs(END)
     drums = np.zeros((N, 2))
-    harm = np.zeros((N, 2))  # pad + basse (avec compression par la grosse caisse)
-    lead = np.zeros((N, 2))
+    harm = np.zeros((N, 2))  # nappes, accords et basse (pompés par la grosse caisse)
+    voc = np.zeros((N, 2))
     kicks = []
 
-    # intro : nappe qui monte doucement pendant le calendrier
-    add(harm, pad(CHORDS[0][0], OPEN + 0.2, 700, 0.8) * np.linspace(0, 1, secs(OPEN + 0.2))[:, None] ** 1.5, 0.0)
+    def kick_at(tb, lvl=1.0, muffled=False):
+        k = kick(lvl)
+        if muffled:
+            k = filt(k, "lowpass", 300)
+        add(drums, k, tb)
+        kicks.append(tb)
 
-    # sections : (début, fin, intensité)
-    sections = [
-        (OPEN, 11.0, "verse"),
-        (11.0, 17.0, "groove"),
-        (17.0, WALL, "build"),
-        (WALL, FINAL, "drop"),
-        (FINAL, CLOSE, "break"),
-    ]
-    for s0, s1, kind in sections:
+    # --- intro (calendrier) : nappe filtrée, voix lointaine, puis kick étouffé et montée
+    notes0 = CHORDS[0][0]
+    intro = pad(notes0, OPEN + 0.1, 900, 1.0) * np.linspace(0.2, 1, secs(OPEN + 0.1))[:, None]
+    add(harm, intro, 0.0)
+    for tb in (0.5, 1.25):
+        add(voc, filt(vox(notes0[3] + 12, 0.35, "oh", 0.5), "lowpass", 1500), tb)
+    for i in range(4):
+        kick_at(1.0 + i * BEAT, 0.7, muffled=True)
+    for i in range(8):
+        add(drums, snare(0.25 + 0.08 * i), 2.0 + i * 0.125)
+    add(drums, reverb(sweep_noise(1.4, 400, 6000, lambda x: x**1.5) * env_peak(1.4, 0.97, 2, 1) * 0.35, 0.3), 1.6)
+
+    def groove(s0, s1, kind):
         b = s0
         while b < s1 - 1e-6:
             notes, root = chord_at(b)
-            bar_len = min(BAR, s1 - b)
-            lp = {"verse": 1600, "groove": 3200, "build": 2500, "drop": 6500, "break": 900}[kind]
-            lvl = {"verse": 0.9, "groove": 1.0, "build": 0.9, "drop": 1.25, "break": 0.8}[kind]
-            if kind == "build":
-                # la nappe s'ouvre pendant la montée
-                p = pad(notes, bar_len, lp, lvl)
-                p = filt(p, "highpass", 250)
-                add(harm, p, b)
+            bl = min(BAR, s1 - b)
+            lp = {"a": 4000, "b": 5500, "drop": 9000, "break": 800, "soft": 1100}[kind]
+            # nappe
+            if kind == "drop":
+                add(harm, supersaw([n + 12 for n in notes[1:]] + notes, bl, 7000, 1.0), b)
             else:
-                add(harm, pad(notes, bar_len + (0.6 if kind == "break" else 0), lp, lvl), b)
-            # basse
-            if kind in ("verse", "break"):
-                add(harm, bass(root, bar_len, 0.42 if kind == "verse" else 0.35), b)
-            elif kind in ("groove", "drop"):
-                for i in range(8):
-                    add(harm, bass(root + (12 if i % 4 == 3 else 0), 0.22), b + i * 0.25)
-            # arpège
-            step = 0.25 if kind in ("verse", "break") else 0.125
-            if kind != "build":
-                for i in range(int(round(bar_len / step))):
-                    if kind == "break" and i % 2:
-                        continue
-                    m = notes[ARP[i % 8] % len(notes)] + 12
-                    v = {"verse": 0.55, "groove": 0.6, "drop": 0.75, "break": 0.5}[kind]
-                    add(lead, stereo(pluck(m, 0.5, 1.3 if kind == "drop" else 1.0) * v, 0.35 if i % 2 else -0.35), b + i * step)
+                add(harm, pad(notes, bl + (0.4 if kind in ("break", "soft") else 0), min(lp, 2500), 0.8 if kind != "soft" else 0.7), b)
+            # basse sur les contretemps + accords courts syncopés
+            if kind in ("a", "b", "drop"):
+                for i in range(4):
+                    add(harm, bass(root + 12, 0.2, 0.75), b + i * BEAT + 0.25)
+                    add(harm, bass(root, 0.12, 0.5), b + i * BEAT)
+                for off in (0.75, 1.75, 2.5, 3.5):
+                    add(harm, stab([n + 12 for n in notes], 0.22, lp, 1.0 if kind != "a" else 0.85), b + off * BEAT)
+            elif kind == "break":
+                add(harm, bass(root, bl, 0.35), b)
+            # voix
+            if kind in ("b", "drop", "break"):
+                for tbeat, deg, vw, d in HOOK:
+                    m = notes[deg % len(notes)] + 12
+                    v = vox(m, d * BEAT, vw, 1.0 if kind == "drop" else 0.8)
+                    if kind == "break":
+                        v = filt(v, "lowpass", 1400)
+                    add(voc, stereo(v, -0.25 if tbeat % 1 else 0.25), b + tbeat * BEAT)
             # batterie
             for i in range(4):
                 tb = b + i * BEAT
-                if tb >= s1:
+                if tb >= s1 - 1e-6:
                     break
-                if kind == "verse":
-                    if i in (0, 2):
-                        add(drums, kick(0.75), tb)
-                        kicks.append(tb)
-                    if tb >= 7.0:
-                        add(drums, hat(level=0.7), tb + 0.25)
-                elif kind in ("groove", "drop"):
-                    add(drums, kick(1.0 if kind == "groove" else 1.15), tb)
-                    kicks.append(tb)
+                if kind in ("a", "b", "drop"):
+                    kick_at(tb, 1.05 if kind == "drop" else 1.0)
                     if i in (1, 3):
-                        add(drums, clap(1.0 if kind == "drop" else 0.85), tb)
-                    add(drums, hat(level=0.8), tb + 0.25)
-                    add(drums, hat(level=0.35), tb + 0.125)
-                    if kind == "drop":
-                        add(drums, hat(True, 0.5), tb + 0.25)
+                        add(drums, clap(1.0), tb)
+                    add(drums, hat(True if kind != "a" else False, 0.6 if kind != "a" else 0.8), tb + 0.25)
+                    for j in range(4):
+                        add(drums, shaker(1.0 if j % 2 else 0.5), tb + j * 0.125)
+                elif kind == "break":
+                    kick_at(tb, 0.7, muffled=True)
             b += BAR
 
-    # montée : roulement de caisse claire qui accélère
+    groove(OPEN, 11.0, "a")
+    groove(11.0, 17.0, "b")
+    # montée : basse et voix coupées, caisse claire qui accélère, nappe qui s'ouvre
+    for b in (17.0, 18.0):
+        notes, root = chord_at(17.0 if b == 17.0 else 18.0)
+    notes, root = CHORDS[2][0], CHORDS[2][1]
+    add(harm, filt(pad(notes, 1.0, 3000, 0.8), "highpass", 300), 17.0)
+    notes, root = CHORDS[3][0], CHORDS[3][1]
+    add(harm, filt(pad(notes, 0.85, 5000, 0.9), "highpass", 600), 18.0)
     t = 17.0
     while t < WALL - 0.16:
         rate = 0.25 if t < 18.0 else 0.125 if t < 18.5 else 0.0625
-        lvl = 0.35 + 0.65 * (t - 17.0) / 1.85
-        add(drums, snare(lvl), t)
+        add(drums, snare(0.35 + 0.65 * (t - 17.0) / 1.85), t)
         if t < 18.0 and abs((t - 17.0) % BEAT) < 1e-6:
-            add(drums, kick(0.9), t)
-            kicks.append(t)
+            kick_at(t, 0.95)
         t += rate
-    riser = sweep_noise(1.9, 300, 7000, lambda x: x**1.6) * env_peak(1.9, 0.97, 2.2, 1) * 0.5
-    add(drums, reverb(riser, 0.3), 17.0)
+    add(drums, reverb(sweep_noise(1.9, 300, 8000, lambda x: x**1.6) * env_peak(1.9, 0.97, 2.2, 1) * 0.55, 0.3), 17.0)
+    add(voc, reverb(vox(CHORDS[0][0][3] + 12, 0.9, "oh", 0.9), 0.4), 18.1)
 
-    # le drop : grosse caisse + crash + boom
+    groove(WALL, FINAL, "drop")
     add(drums, crash(), WALL)
-    add(drums, boom(1.2), WALL)
+    add(drums, boom(1.1), WALL)
+    groove(FINAL, CLOSE, "break")
+    groove(CLOSE, YEARVIEW, "soft")
+    # petite montée vers la vue Année
+    add(drums, reverb(sweep_noise(0.9, 500, 7000, lambda x: x**2) * env_peak(0.9, 0.98, 2.5, 1) * 0.4, 0.3), YEARVIEW - 0.9)
 
-    # fin : accord final tenu, cloche quand le rond devient le 1er janvier
-    notes, root = CHORDS[1]
-    tail = pad(notes, END - CLOSE, 1200, 0.9)
-    tail *= np.clip(1 - (tl(END - CLOSE) - 2.0) / 2.6, 0, 1)[:, None] ** 1.5
-    add(harm, tail, CLOSE)
-    add(harm, bass(root, 2.5, 0.4) * np.exp(-tl(2.5) * 1.2), CLOSE)
+    # « 2027 » : impact, accord plein et voix tenue, puis tout s'éteint
+    notes, root = CHORDS[0]
+    add(drums, crash(), YEARVIEW)
+    add(drums, boom(1.0), YEARVIEW)
+    kick_at(YEARVIEW, 1.1)
+    add(harm, stab([n + 12 for n in notes] + notes, 0.6, 7000, 1.6), YEARVIEW)
+    tail_dur = END - YEARVIEW
+    tail = supersaw(notes, tail_dur, 3500, 0.8) + pad(notes, tail_dur, 1800, 0.8)
+    tail *= np.clip(1 - (tl(tail_dur) - 0.6) / 1.8, 0, 1)[:, None] ** 1.6
+    add(harm, tail, YEARVIEW)
+    add(harm, bass(root, 1.6, 0.6) * np.exp(-tl(1.6) * 1.5), YEARVIEW)
+    add(voc, reverb(vox(notes[3] + 12, 1.1, "oh", 0.9) * np.exp(-tl(1.1) * 1.2), 0.5), YEARVIEW)
 
-    # compression par la grosse caisse (effet "pompe")
+    # compression par la grosse caisse (effet « pompe »)
     duck = np.ones(N)
     tt = np.arange(N) / SR
     for k in kicks:
         i = secs(k)
         j = min(N, i + secs(0.35))
         x = tt[i:j] - k
-        duck[i:j] = np.minimum(duck[i:j], 1 - 0.55 * np.exp(-x / 0.09))
+        duck[i:j] = np.minimum(duck[i:j], 1 - 0.6 * np.exp(-x / 0.1))
     harm *= duck[:, None]
-    lead *= (0.6 + 0.4 * duck)[:, None]
+    voc *= (0.7 + 0.3 * duck)[:, None]
 
-    # le drop un peu plus fort que le reste
     lift = np.ones(N)
-    lift[secs(WALL) : secs(FINAL)] = 1.2
-    mix = (drums * 0.9 + reverb(harm, 0.3) + reverb(lead, 0.35)) * lift[:, None]
-    mix = np.tanh(mix * 1.1)
-    return mix
+    lift[secs(WALL) : secs(FINAL)] = 1.15
+    mix = (drums * 0.95 + reverb(harm, 0.22) + reverb(voc, 0.3) * 0.65) * lift[:, None]
+    return np.tanh(mix * 1.15)
 
 
 # ---------------------------------------------------------------- bruitages
@@ -394,6 +461,14 @@ def calendar_scroll():
     return out
 
 
+def scroll_short():
+    """Quelques tics pour le petit défilement décembre -> janvier."""
+    out = np.zeros((secs(0.9), 2))
+    for k, tt in enumerate([0.08, 0.2, 0.3, 0.38, 0.46, 0.55, 0.66, 0.8]):
+        add(out, stereo(tick() * 0.8, (k % 2) * 0.3 - 0.15), tt)
+    return out
+
+
 def pop():
     t = tl(0.25)
     f = 520 + 500 * (1 - np.exp(-t * 40))
@@ -445,6 +520,7 @@ def main():
         "downlifter": norm(downlifter(), 0.6),
         "close-swell": norm(swell(0.65, 1.0), 0.7),
         "ding": norm(ding(), 0.8),
+        "scroll-short": norm(scroll_short(), 0.55),
     }
     for name, x in sfx.items():
         write_wav(os.path.join(ROOT, "public", "sfx", f"{name}.wav"), x)

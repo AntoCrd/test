@@ -26,10 +26,14 @@ const hits = (): Hit[] => {
     { file: "riser-wall", at: T.wall - 0.5, volume: 0.7 },
     { file: "downlifter", at: T.final - 0.3, volume: 0.6 },
     { file: "close-swell", at: T.close, volume: 0.8 },
-    { file: "ding", at: T.close + 0.58 },
+    { file: "ding", at: T.close + 0.58, volume: 0.7 },
+    { file: "scroll-short", at: T.newYear, volume: 0.6 },
+    { file: "pop", at: T.newYear + 0.9, volume: 0.7 },
+    { file: "whoosh-soft", at: T.yearView - 0.15, volume: 0.6 },
   ];
   SEQ_CUTS.forEach((c, k) => {
-    if (k === 0) return;
+    // entre les photos : seulement si SFX.transitions est activé (sinon c'est la musique qui porte)
+    if (k === 0 || !SFX.transitions) return;
     const s = BY_TRANSITION[SEQ_TRANSITIONS[k]];
     list.push({ file: s.file, at: c - s.lead, volume: s.volume });
   });

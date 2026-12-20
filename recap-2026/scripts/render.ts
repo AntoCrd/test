@@ -1,6 +1,7 @@
 /**
  * npm run render                -> out/recap-2026-vertical.mp4 + out/recap-2026-horizontal.mp4
  * npm run render -- vertical    -> un seul format
+ * npm run render -- --no-music  -> versions sans musique (bruitages gardés), pour ajouter un son dans l'appli
  * npm run stills                -> une image toutes les 2 s dans out/stills/<format>/
  */
 import { bundle } from "@remotion/bundler";
@@ -13,6 +14,7 @@ import { NOT_FOR_LARGE } from "../src/photo-report.generated";
 const root = path.resolve(__dirname, "..");
 const args = process.argv.slice(2);
 const stills = args.includes("--stills");
+const noMusic = args.includes("--no-music");
 const every = Number(args.find((a) => a.startsWith("--every="))?.split("=")[1] ?? 2);
 const at = args.find((a) => a.startsWith("--at="))?.split("=")[1];
 const formats = (["vertical", "horizontal"] as const).filter((f) => args.includes(f) || !args.some((a) => a === "vertical" || a === "horizontal"));
@@ -24,7 +26,7 @@ const browserExecutable = [process.env.REMOTION_BROWSER, "/opt/pw-browsers/chrom
   }
   const serveUrl = await bundle({ entryPoint: path.join(root, "src/index.ts"), publicDir: path.join(root, "public") });
   for (const format of formats) {
-    const inputProps = { format };
+    const inputProps = { format, music: !noMusic };
     const composition = await selectComposition({ serveUrl, id: "Recap", inputProps, browserExecutable });
     if (stills) {
       const dir = path.join(root, "out/stills", format);
@@ -37,7 +39,7 @@ const browserExecutable = [process.env.REMOTION_BROWSER, "/opt/pw-browsers/chrom
         console.log(`${format} ${s}s -> ${path.relative(root, output)}`);
       }
     } else {
-      const outputLocation = path.join(root, `out/recap-2026-${format}.mp4`);
+      const outputLocation = path.join(root, `out/recap-2026-${format}${noMusic ? "-sans-musique" : ""}.mp4`);
       let last = -1;
       await renderMedia({
         serveUrl,
