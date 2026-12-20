@@ -106,9 +106,10 @@ export const CALENDAR = {
 // ------------------------------------------------------------
 export const MUSIC = {
   /** Chemin relatif à public/, ex. "music/track.mp3". null = vidéo muette.
-   *  "music/demo.mp3" = instru rap/trap de démo composée pour ce montage (120 BPM, sans paroles).
+   *  "music/recap-rap.mp3" = ta voix rappée (music/voix.mp3) posée sur un beat trap 75 BPM (scripts/rap-mix.py).
+   *  "music/demo.mp3" = ancienne instru de démo 120 BPM, sans paroles (les TIMELINE ne lui correspondent plus).
    *  Pour poster avec un son de la bibliothèque Instagram/TikTok : `npm run render -- --no-music`. */
-  src: "music/demo.mp3" as string | null,
+  src: "music/recap-rap.mp3" as string | null,
   /** Début de l'extrait dans le morceau, en secondes. */
   startFrom: 0,
   volume: 0.85,
@@ -122,7 +123,7 @@ export const MUSIC = {
 //  Fichiers dans public/sfx/. volume 0 = aucun bruitage.
 // ------------------------------------------------------------
 export const SFX = {
-  volume: 0.6,
+  volume: 0.45, // plus discret, pour laisser la voix devant
   /** true = un whoosh à chaque transition entre les photos (désactivé : trop chargé). */
   transitions: false,
 };
@@ -147,13 +148,14 @@ export const FONT_FAMILY = `"Inter", -apple-system, "SF Pro Display", "Helvetica
 export const TIMELINE = {
   fps: 60,
   calendar: 0, // le calendrier défile jusqu'au 31 décembre
-  open: 3.0, // le 31 s'ouvre sur la première photo, puis les photos s'enchaînent
-  wall: 19.0, // on recule : le mur de toutes les photos
-  final: 23.0, // dernière photo, plan lent
-  close: 25.0, // elle se referme en rond : le 31 décembre 2026
-  newYear: 26.4, // le calendrier défile jusqu'au 1er janvier 2027
-  yearView: 27.4, // dézoom sur la vue Année « 2027 »
-  end: 30.0,
+  // Calé sur le morceau rap (75 BPM, 1 mesure = 3,2 s = 1 ligne de texte) : voir scripts/rap-mix.py
+  open: 3.2, // le 31 s'ouvre sur la première photo (début du couplet), puis les photos s'enchaînent
+  wall: 28.8, // refrain : on recule sur le mur de toutes les photos
+  final: 35.2, // « Dernière image… » : dernière photo, plan lent
+  close: 36.3, // « …minuit » : elle se referme en rond, 31 décembre 2026
+  newYear: 38.4, // « Deux-mille-vingt-sept » : le calendrier passe au 1er janvier 2027
+  yearView: 40.0, // dézoom sur la vue Année « 2027 »
+  end: 43.2,
 }
 
 // ------------------------------------------------------------

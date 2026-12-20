@@ -1,11 +1,11 @@
 # Récap 2026 (Remotion)
 
-Vidéo « récap de mon année » de 30 s, 60 fps, H.264, en deux formats issus d'une seule composition (`Recap`, paramétrée par `format`) :
+Vidéo « récap de mon année » de 43 s (calée sur le morceau rap), 60 fps, H.264, en deux formats issus d'une seule composition (`Recap`, paramétrée par `format`) :
 
 - `out/recap-2026-vertical.mp4` : 1080×1920 (Reels / TikTok / Stories)
 - `out/recap-2026-horizontal.mp4` : 1920×1080 (YouTube / LinkedIn)
 
-> Un « inside ma vie » en film, quasiment sans texte : le calendrier iOS défile jusqu'au 31 décembre, le 31 s'ouvre sur les photos, qui s'enchaînent avec des transitions variées en accélérant, un mur 3D de toutes les photos, puis une dernière photo qui se referme sur le 31 décembre ; le calendrier passe au 1er janvier 2027 et dézoome sur la vue Année « 2027 ». Version actuelle : **sans photos**, remplacées par des fonds flous (effet bokeh) pré-générés dans `public/placeholders/`. Le son est une **musique de démo et des bruitages** composés pour ce montage (voir plus bas).
+> Un « inside ma vie » en film, quasiment sans texte : le calendrier iOS défile jusqu'au 31 décembre, le 31 s'ouvre sur les photos, qui s'enchaînent avec des transitions variées en accélérant, un mur 3D de toutes les photos, puis une dernière photo qui se referme sur le 31 décembre ; le calendrier passe au 1er janvier 2027 et dézoome sur la vue Année « 2027 ». Version actuelle : **sans photos**, remplacées par des fonds flous (effet bokeh) pré-générés dans `public/placeholders/`. Le son : **ta voix rappée posée sur un beat trap** composé pour ce montage, plus quelques bruitages (voir plus bas).
 
 ## Installation
 
@@ -54,12 +54,18 @@ Où chaque photo apparaît :
 Le seul texte de la vidéo est celui du calendrier : `CALENDAR` (année et noms des mois). La fin affiche automatiquement l'année suivante.
 
 ### Changer les timings
-`TIMELINE` donne l'instant de début de chaque partie, en secondes (`open`, `wall`, `final`, `close`, `newYear`, `yearView`, `end`). Avec la musique de démo, `open`, `wall`, `final` et `close` tombent sur des débuts de mesure.
+`TIMELINE` donne l'instant de début de chaque partie, en secondes (`open`, `wall`, `final`, `close`, `newYear`, `yearView`, `end`). Ils sont calés sur le morceau rap (1 mesure = 3,2 s = 1 ligne de texte) et doivent rester identiques aux repères en haut de `scripts/rap-mix.py`.
 
 Les coupes : par défaut, les photos se partagent `open` → `wall` en accélérant. `CUTS.sequenceCuts` permet de forcer tes propres instants (un par photo de `SEQUENCE`).
 
-### Musique de démo et bruitages
-- `public/music/demo.mp3` : instru rap/trap originale de 30 s à 120 BPM (la mineur, 808, charlestons en rafales, piano et cloche, sans paroles), synthétisée par `scripts/demo-audio.py` (aucun sample, aucun droit). Elle suit le montage : intro piano pendant le calendrier, le beat tombe quand le 31 s'ouvre, montée jusqu'au mur de photos (le « drop » à 19 s), respiration sur la dernière photo, 808 et crash sur le « 2027 ». Une version pop/dance existe aussi : `python3 scripts/demo-audio.py pop`.
+### Musique : la voix rappée + le beat
+- `public/music/voix.mp3` : la voix rappée (générée avec ElevenLabs), sans instru.
+- `scripts/rap-mix.py` découpe la voix en phrases (liste `LINES` : début/fin de chaque phrase dans le fichier), pose chaque ligne sur le premier temps d'une mesure d'un beat trap synthétisé à 75 BPM (la mineur, 808, charlestons, piano, cloches), accélère très légèrement les lignes trop longues, baisse un peu le beat quand la voix parle, et écrit `public/music/recap-rap.mp3` (-14 LUFS) et la grille de beats `src/beats.generated.ts`.
+- Structure : intro « Douze mois… » sur le calendrier, couplet (8 lignes) sur les photos, refrain = drop + mur de photos, outro (« Dernière image… minuit », « Deux-mille-vingt-sept… ») sur la dernière photo et le passage à 2027.
+- Pour changer de voix : remplace `public/music/voix.mp3`, ajuste `LINES` (et les repères) dans le script, puis `python3 scripts/rap-mix.py` et `npm run render`. Ne lance pas `npm run beats` : le script écrit déjà la grille exacte.
+
+### Ancienne musique de démo et bruitages
+- `public/music/demo.mp3` (plus utilisée, calée sur l'ancien montage de 30 s) : instru rap/trap originale de 30 s à 120 BPM (la mineur, 808, charlestons en rafales, piano et cloche, sans paroles), synthétisée par `scripts/demo-audio.py` (aucun sample, aucun droit). Elle suit le montage : intro piano pendant le calendrier, le beat tombe quand le 31 s'ouvre, montée jusqu'au mur de photos (le « drop » à 19 s), respiration sur la dernière photo, 808 et crash sur le « 2027 ». Une version pop/dance existe aussi : `python3 scripts/demo-audio.py pop`.
 - `public/sfx/` : bruitages courts (tics du calendrier, ouverture, montée vers le mur, fermeture, passage au 1er janvier, vue Année). `src/components/SoundEffects.tsx` les place automatiquement : si tu changes les timings, ils suivent. Les whooshes entre chaque photo sont désactivés par défaut (`SFX.transitions: false`).
 - `SFX.volume` dans `config.ts` règle les bruitages (0 = aucun) ; `MUSIC.volume` la musique.
 - Pour régénérer l'audio de démo : `python3 scripts/demo-audio.py` (instru rap) ou `python3 scripts/demo-audio.py pop` (nécessite numpy et scipy).
@@ -74,12 +80,12 @@ Les coupes : par défaut, les photos se partagent `open` → `wall` en accélér
 `COLORS` (fond noir, gris sombres iOS…) et `FONT_FAMILY`. La police Inter est embarquée dans `public/fonts/`.
 
 ## Déroulé
-1. **0–3 s** : l'app Calendrier en mode sombre défile de janvier au 31 décembre, qui se remplit d'un rond blanc ; la caméra plonge dedans.
-2. **3–19 s** : le rond s'ouvre sur la première photo. Les photos s'enchaînent, d'abord en plans lents avec des transitions douces (zoom, ouverture au centre, glissé vers le haut, fondu flou), puis plus vite (glissés rapides, bandes), jusqu'à des coupes sèches sur le beat.
-3. **19–23 s** : le drop : la caméra recule et révèle un mur 3D de toutes les photos, qui défile.
-4. **23–25 s** : respiration sur une dernière photo, plan lent.
-5. **25–27,4 s** : elle se referme en rond blanc sur le 31 décembre 2026. La caméra recule, le calendrier défile jusqu'à « Janvier 2027 », l'année roule de 2026 à 2027 en haut et le rond glisse du 31 au 1er.
-6. **27,4–30 s** : dézoom sur la vue Année avec le grand « 2027 », puis fondu au noir et retour au début (la vidéo boucle).
+1. **0–3,2 s** : « Douze mois… on rembobine ». L'app Calendrier en mode sombre défile de janvier au 31 décembre, qui se remplit d'un rond blanc ; la caméra plonge dedans.
+2. **3,2–28,8 s** : le beat tombe avec le couplet. Le rond s'ouvre sur la première photo. Les photos s'enchaînent, d'abord en plans lents avec des transitions douces (zoom, ouverture au centre, glissé vers le haut, fondu flou), puis plus vite (glissés rapides, bandes), jusqu'à des coupes sèches sur le beat.
+3. **28,8–35,2 s** : le refrain, le drop : la caméra recule et révèle un mur 3D de toutes les photos, qui défile.
+4. **35,2–36,3 s** : « Dernière image… » : une dernière photo, plan lent.
+5. **36,3–40 s** : « …minuit » : elle se referme en rond blanc sur le 31 décembre 2026. Sur « Deux-mille-vingt-sept », le calendrier défile jusqu'à « Janvier 2027 », l'année roule de 2026 à 2027 en haut et le rond glisse du 31 au 1er.
+6. **40–43,2 s** : 808 et crash, dézoom sur la vue Année avec le grand « 2027 », puis fondu au noir et retour au début (la vidéo boucle).
 
 ## Mise en page par format
 `src/layout.ts` : réglages du calendrier et taille des tuiles du mur. Seul le calendrier contient du texte, et en vertical il reste hors des 250 px du haut et du bas.
