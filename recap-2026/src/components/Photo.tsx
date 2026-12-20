@@ -88,7 +88,7 @@ export const Photo: React.FC<{ id: PhotoId; large?: boolean; radius?: number; st
   radius = 0,
   style,
 }) => (
-  <div style={{ overflow: "hidden", borderRadius: radius, background: "#ddd", ...style }}>
+  <div style={{ overflow: "hidden", borderRadius: radius, background: "#1C1C1E", ...style }}>
     <PhotoContent id={id} large={large} />
   </div>
 );

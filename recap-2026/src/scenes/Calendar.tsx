@@ -1,79 +1,175 @@
 import React from "react";
-import { AbsoluteFill } from "remotion";
+import { AbsoluteFill, Easing } from "remotion";
 import { CALENDAR, COLORS, TIMELINE } from "../config";
 import type { Layout } from "../layout";
-import { easeInOut, lerp, lerpScale, prog } from "../lib/anim";
+import { easeInOut, lerp, lerpScale, POP, prog, spr } from "../lib/anim";
 
+const scrollEase = Easing.bezier(0.62, 0, 0.12, 1);
+const SCROLL_START = 0.35;
+const SCROLL_END = 2.55;
+
+/** Géométrie de la liste des 12 mois (coordonnées avant défilement). */
 export const calGeometry = (L: Layout) => {
   const c = L.calendar;
   const cellW = (L.W - 2 * c.padX) / 7;
-  const first = new Date(CALENDAR.year, CALENDAR.monthIndex, 1).getDay();
-  const offset = CALENDAR.weekStartsOnMonday ? (first + 6) % 7 : first;
-  const days = new Date(CALENDAR.year, CALENDAR.monthIndex + 1, 0).getDate();
-  const cellOf = (d: number) => {
-    const i = offset + d - 1;
-    return { row: Math.floor(i / 7), col: i % 7 };
+  const titleH = c.monthTitleSize * 1.55;
+  const months = CALENDAR.months.map((label, m) => {
+    const first = new Date(CALENDAR.year, m, 1).getDay();
+    const offset = CALENDAR.weekStartsOnMonday ? (first + 6) % 7 : first;
+    const days = new Date(CALENDAR.year, m + 1, 0).getDate();
+    const rows = Math.ceil((offset + days) / 7);
+    return { label, offset, days, rows, height: titleH + rows * c.cellH + c.monthGap, top: 0 };
+  });
+  let y = c.listTop;
+  for (const mo of months) {
+    mo.top = y;
+    y += mo.height;
+  }
+  const dayCenter = (m: number, d: number) => {
+    const mo = months[m];
+    const i = mo.offset + d - 1;
+    return { x: c.padX + ((i % 7) + 0.5) * cellW, y: mo.top + titleH + Math.floor(i / 7) * c.cellH + 20 + c.numberSize * 0.6 };
   };
-  const numberCenter = (d: number) => {
-    const { row, col } = cellOf(d);
-    return { x: c.padX + (col + 0.5) * cellW, y: c.gridY + row * c.cellH + 26 + c.numberSize * 0.62 };
-  };
-  const ringD = c.numberSize * 1.75;
-  return { cellW, offset, days, cellOf, numberCenter, ringD };
+  const scrollEnd = months[11].top - c.listTop;
+  const ringD = c.numberSize * 1.8;
+  return { cellW, titleH, months, dayCenter, scrollEnd, ringD };
 };
 
-/** Caméra du calendrier (zoom vers le 31). */
-export const calCamera = (L: Layout, t: number) => {
-  const g = calGeometry(L);
-  const target = g.numberCenter(CALENDAR.day);
-  const p = prog(t, TIMELINE.calendar + 0.15, TIMELINE.calendar + 1.75, easeInOut);
-  return {
-    s: lerpScale(1, L.calendar.zoom, p),
-    px: lerp(L.W / 2, target.x, p),
-    py: lerp(L.H / 2, target.y, p),
-  };
-};
+const scrollAt = (L: Layout, t: number) => calGeometry(L).scrollEnd * prog(t, SCROLL_START, SCROLL_END, scrollEase);
 
-export const Calendar: React.FC<{ L: Layout; t: number }> = ({ L, t }) => {
+export const Calendar: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fps }) => {
   const c = L.calendar;
   const g = calGeometry(L);
-  const cam = calCamera(L, t);
-  const t0 = TIMELINE.calendar;
-  const ring = prog(t, t0 + 0.95, t0 + 1.6, easeInOut);
-  const fill = prog(t, t0 + 1.45, t0 + 1.75);
+  const S = scrollAt(L, t);
+  // flou de mouvement vertical proportionnel à la vitesse de défilement
+  const perFrame = Math.abs(scrollAt(L, t + 0.5 / fps) - scrollAt(L, t - 0.5 / fps));
+  const motionBlur = Math.min(c.numberSize * 0.2, perFrame * 0.1);
+
+  const last = g.months[11].days;
+  const target = g.dayCenter(11, last);
+  const targetScreen = { x: target.x, y: target.y - g.scrollEnd };
+  const z = prog(t, SCROLL_END + 0.15, TIMELINE.pop + 0.05, easeInOut);
+  const cam = { s: lerpScale(1, c.zoom, z), px: lerp(L.W / 2, targetScreen.x, z), py: lerp(L.H / 2, targetScreen.y, z) };
+  const today = spr(t, SCROLL_END - 0.05, fps, POP);
   const fade = prog(t, TIMELINE.pop + 0.1, TIMELINE.pop + 0.6);
-  const rows = Math.ceil((g.offset + g.days) / 7);
-  const circ = Math.PI * (g.ringD - 6);
-  const eventDays = [3, 8, 12, 17, 19, 24, 27];
+  const filterId = `vblur-${L.W}`;
 
   return (
-    <AbsoluteFill style={{ background: COLORS.surface, opacity: 1 - fade, filter: fade > 0 ? `blur(${fade * 10}px)` : undefined }}>
+    <AbsoluteFill style={{ background: COLORS.background, opacity: 1 - fade, filter: fade > 0 ? `blur(${fade * 10}px)` : undefined }}>
+      <svg width={0} height={0} style={{ position: "absolute" }}>
+        <filter id={filterId} x="0" y="-10%" width="100%" height="120%">
+          <feGaussianBlur stdDeviation={`0 ${motionBlur.toFixed(2)}`} />
+        </filter>
+      </svg>
       <div
         style={{
           position: "absolute",
-          left: 0,
-          top: 0,
-          width: L.W,
-          height: L.H,
+          inset: 0,
           transformOrigin: "0 0",
           transform: `translate(${L.W / 2}px, ${L.H / 2}px) scale(${cam.s}) translate(${-cam.px}px, ${-cam.py}px)`,
         }}
       >
-        {/* barre de navigation */}
-        <div style={{ position: "absolute", left: c.padX, top: c.titleY - c.yearSize * 1.6, fontSize: c.yearSize * 0.8, color: COLORS.red, fontWeight: 500 }}>
+        {/* liste des mois qui défile */}
+        <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+          <div style={{ position: "absolute", left: 0, top: -S, width: L.W, filter: motionBlur > 0.3 ? `url(#${filterId})` : undefined }}>
+            {g.months.map((mo, m) => {
+              if (mo.top - S > L.H + 50 || mo.top + mo.height - S < c.listTop - 200) return null;
+              const firstCol = mo.offset;
+              return (
+                <React.Fragment key={m}>
+                  <div
+                    style={{
+                      position: "absolute",
+                      left: Math.min(c.padX + firstCol * g.cellW + g.cellW / 2 - c.numberSize * 0.45, L.W - c.padX - mo.label.length * c.monthTitleSize * 0.6),
+                      top: mo.top,
+                      fontSize: c.monthTitleSize,
+                      fontWeight: 700,
+                      letterSpacing: -c.monthTitleSize * 0.02,
+                      color: COLORS.text,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {mo.label}
+                  </div>
+                  {Array.from({ length: mo.rows }, (_, r) => (
+                    <div
+                      key={`s${r}`}
+                      style={{
+                        position: "absolute",
+                        left: r === 0 ? c.padX + firstCol * g.cellW : c.padX,
+                        right: c.padX,
+                        top: mo.top + g.titleH + r * c.cellH,
+                        height: 1.5,
+                        background: COLORS.separator,
+                      }}
+                    />
+                  ))}
+                  {Array.from({ length: mo.days }, (_, i) => {
+                    const d = i + 1;
+                    const pt = g.dayCenter(m, d);
+                    const col = (mo.offset + i) % 7;
+                    const isToday = m === 11 && d === mo.days;
+                    return (
+                      <React.Fragment key={d}>
+                        {isToday && today > 0 && (
+                          <div
+                            style={{
+                              position: "absolute",
+                              left: pt.x - g.ringD / 2,
+                              top: pt.y - g.ringD / 2,
+                              width: g.ringD,
+                              height: g.ringD,
+                              borderRadius: "50%",
+                              background: COLORS.today,
+                              transform: `scale(${today})`,
+                            }}
+                          />
+                        )}
+                        <div
+                          style={{
+                            position: "absolute",
+                            left: pt.x - g.cellW / 2,
+                            width: g.cellW,
+                            top: pt.y - c.numberSize * 0.6,
+                            height: c.numberSize * 1.2,
+                            lineHeight: `${c.numberSize * 1.2}px`,
+                            textAlign: "center",
+                            fontSize: c.numberSize,
+                            fontWeight: isToday ? 650 : 450,
+                            color: isToday && today > 0.5 ? "#000" : col >= 5 ? COLORS.secondary : COLORS.text,
+                            fontVariantNumeric: "tabular-nums",
+                          }}
+                        >
+                          {d}
+                        </div>
+                      </React.Fragment>
+                    );
+                  })}
+                </React.Fragment>
+              );
+            })}
+          </div>
+        </div>
+        {/* barre fixe : année + jours de la semaine */}
+        <div style={{ position: "absolute", left: 0, top: 0, width: L.W, height: c.listTop - 12, background: COLORS.background }} />
+        <div style={{ position: "absolute", left: 0, top: c.listTop - 12, width: L.W, height: 1.5, background: COLORS.separator }} />
+        <div style={{ position: "absolute", left: c.padX, top: c.navY, fontSize: c.monthTitleSize * 0.62, fontWeight: 600, color: COLORS.text }}>
           ‹ {CALENDAR.year}
         </div>
-        <div style={{ position: "absolute", right: c.padX, top: c.titleY - c.yearSize * 1.6, display: "flex", gap: c.yearSize * 0.9 }}>
-          {["⌕", "+"].map((s) => (
-            <span key={s} style={{ fontSize: c.yearSize * 0.95, color: COLORS.red, fontWeight: 400, lineHeight: 1 }}>
-              {s}
-            </span>
+        <div style={{ position: "absolute", right: c.padX, top: c.navY - 4, display: "flex", gap: c.monthTitleSize * 0.7 }}>
+          {[0, 1].map((k) => (
+            <svg key={k} width={c.monthTitleSize * 0.62} height={c.monthTitleSize * 0.62} viewBox="0 0 24 24" fill="none" stroke={COLORS.text} strokeWidth={2} strokeLinecap="round">
+              {k === 0 ? (
+                <>
+                  <circle cx="10.5" cy="10.5" r="6.5" />
+                  <path d="M15.5 15.5 20 20" />
+                </>
+              ) : (
+                <path d="M12 4v16M4 12h16" />
+              )}
+            </svg>
           ))}
         </div>
-        <div style={{ position: "absolute", left: c.padX, top: c.titleY, fontSize: c.titleSize, fontWeight: 750, letterSpacing: -c.titleSize * 0.03, lineHeight: 1.1, color: COLORS.text }}>
-          {CALENDAR.monthLabel}
-        </div>
-        {/* jours de la semaine */}
         {CALENDAR.weekdays.map((d, i) => (
           <div
             key={i}
@@ -83,81 +179,14 @@ export const Calendar: React.FC<{ L: Layout; t: number }> = ({ L, t }) => {
               width: g.cellW,
               top: c.weekdayY,
               textAlign: "center",
-              fontSize: c.numberSize * 0.48,
+              fontSize: c.numberSize * 0.5,
               fontWeight: 600,
-              color: i >= 5 ? "#B5B5BA" : COLORS.secondary,
+              color: COLORS.secondary,
             }}
           >
             {d}
           </div>
         ))}
-        {/* séparateurs de semaine */}
-        {Array.from({ length: rows }, (_, r) => (
-          <div key={r} style={{ position: "absolute", left: c.padX, width: L.W - 2 * c.padX, top: c.gridY + r * c.cellH, height: 2, background: COLORS.separator }} />
-        ))}
-        {/* jours */}
-        {Array.from({ length: g.days }, (_, i) => {
-          const d = i + 1;
-          const { col } = g.cellOf(d);
-          const pt = g.numberCenter(d);
-          const isTarget = d === CALENDAR.day;
-          const color = isTarget && fill > 0.5 ? "#fff" : col >= 5 ? COLORS.secondary : COLORS.text;
-          return (
-            <React.Fragment key={d}>
-              {isTarget && (
-                <svg
-                  width={g.ringD}
-                  height={g.ringD}
-                  style={{ position: "absolute", left: pt.x - g.ringD / 2, top: pt.y - g.ringD / 2, overflow: "visible" }}
-                >
-                  <circle cx={g.ringD / 2} cy={g.ringD / 2} r={(g.ringD - 6) / 2 * (0.9 + 0.1 * fill)} fill={COLORS.red} opacity={fill} />
-                  <circle
-                    cx={g.ringD / 2}
-                    cy={g.ringD / 2}
-                    r={(g.ringD - 6) / 2}
-                    fill="none"
-                    stroke={COLORS.red}
-                    strokeWidth={5}
-                    strokeLinecap="round"
-                    strokeDasharray={circ}
-                    strokeDashoffset={circ * (1 - ring)}
-                    transform={`rotate(-90 ${g.ringD / 2} ${g.ringD / 2})`}
-                  />
-                </svg>
-              )}
-              <div
-                style={{
-                  position: "absolute",
-                  left: pt.x - g.cellW / 2,
-                  width: g.cellW,
-                  top: pt.y - c.numberSize * 0.6,
-                  height: c.numberSize * 1.2,
-                  lineHeight: `${c.numberSize * 1.2}px`,
-                  textAlign: "center",
-                  fontSize: c.numberSize,
-                  fontWeight: isTarget ? 650 : 450,
-                  color,
-                  fontVariantNumeric: "tabular-nums",
-                }}
-              >
-                {d}
-              </div>
-              {eventDays.includes(d) && (
-                <div
-                  style={{
-                    position: "absolute",
-                    left: pt.x - 6,
-                    top: pt.y + c.numberSize * 0.95,
-                    width: 12,
-                    height: 12,
-                    borderRadius: 6,
-                    background: "#C7C7CC",
-                  }}
-                />
-              )}
-            </React.Fragment>
-          );
-        })}
       </div>
     </AbsoluteFill>
   );

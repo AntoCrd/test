@@ -5,7 +5,7 @@ Vidéo « récap de mon année » de 30 s, 60 fps, H.264, en deux formats issus 
 - `out/recap-2026-vertical.mp4` : 1080×1920 (Reels / TikTok / Stories)
 - `out/recap-2026-horizontal.mp4` : 1920×1080 (YouTube / LinkedIn)
 
-> Version actuelle : **sans photos ni musique**. Les photos sont remplacées par des paysages simples générés dans le code, et la vidéo est muette.
+> Direction artistique sombre (fond noir, style iOS en mode sombre). Version actuelle : **sans photos ni musique**. Les photos sont remplacées par des paysages simples générés dans le code, et la vidéo est muette.
 
 ## Installation
 
@@ -41,12 +41,8 @@ Ordre conseillé après une modification : `npm run check-photos && npm run beat
 3. Tu peux ajouter autant d'entrées que tu veux (`concert`, `plage2`…) et les utiliser ailleurs dans la config.
 
 Une photo par mois dans `MONTHS` (champ `photo`). Les autres photos se règlent dans `SCENE_PHOTOS` :
-- `pop` : la photo qui sort du 31 ;
-- `title` : la photo à côté de « 2026 » ;
-- `circle` : la photo dans le rond sur la bande orange ;
-- `mosaic` : les photos de la mosaïque.
-
-L'avatar du post se règle dans `POST.avatar`.
+- `pop` : la photo qui sort du 31 décembre ;
+- `mosaic` : les photos de la mosaïque de fin.
 
 **Photos trop petites ou floues** : `npm run check-photos` signale toute photo dont le petit côté fait moins de 1080 px, ou dont la netteté est trop faible. Les photos signalées restent dans les vignettes et la mosaïque, mais ne sont plus utilisées en grand (la grande photo garde alors le visuel de remplacement). Le rendu rappelle la liste au démarrage.
 
@@ -60,9 +56,9 @@ L'avatar du post se règle dans `POST.avatar`.
 Les cartes s'enchaînent entre `TIMELINE.chapters` et `TIMELINE.mosaic`, avec le temps réparti à parts égales. Des barres de progression façon Souvenirs indiquent le chapitre en cours.
 
 ### Changer les textes
-- `POST` : nom, pseudo, badge vérifié, « à l'instant », texte du post et mot surligné (`highlight`).
-- `CALENDAR` : mois et jour du calendrier d'ouverture.
-- `TITLE` : « JAN – DEC » et « 2026 » (le premier `0` devient le point rouge).
+- `ENDING` : les cartes de texte de fin (« JAN – DÉC / 2026 », « 2026 DONE ! », « Otw to 2027 »), avec un mot surligné en option (`highlight`).
+- `SIGNATURE` : ton pseudo, affiché discrètement sous la dernière carte.
+- `CALENDAR` : année et noms des mois du calendrier d'ouverture.
 - `MONTHS` : noms longs (barre horizontale) et courts (bande verticale).
 
 ### Changer les timings
@@ -79,12 +75,12 @@ Les coupes de photos sont dans `CUTS` :
 4. `npm run render`.
 
 ### Couleurs et typo
-`COLORS` (rouge `#FF3B30`, orange `#FF5A1F`, surligneur…) et `FONT_FAMILY`. La police Inter est embarquée dans `public/fonts/`.
+`COLORS` (fond noir, surfaces gris sombre iOS, surligneur jaune…) et `FONT_FAMILY`. La police Inter est embarquée dans `public/fonts/`.
 
 ## Mise en page par format
 `src/layout.ts` contient les positions et tailles propres à chaque format :
-- **vertical** : bande de mois en haut, photos plus grandes et centrées, titres plus gros. Rien d'important dans les 250 px du haut et du bas, sauf la mosaïque, qui est volontairement plein cadre.
-- **horizontal** : barre des mois à gauche et photo à droite, carte de chapitre photo à gauche et texte à droite, post en deux colonnes.
+- **vertical** : calendrier pleine largeur, bande de mois en haut, photos plus grandes et centrées, titres plus gros. Rien d'important dans les 250 px du haut et du bas, sauf la mosaïque, qui est volontairement plein cadre.
+- **horizontal** : calendrier en colonne centrée, barre des mois à gauche et photo à droite, carte de chapitre photo à gauche et texte à droite, mosaïque 6×4.
 
 ## Structure
 
@@ -92,7 +88,7 @@ Les coupes de photos sont dans `CUTS` :
 src/config.ts            ← tes données
 src/layout.ts            ← mise en page vertical / horizontal
 src/Recap.tsx            ← enchaînement des scènes + musique
-src/scenes/              ← Calendar, Library (mois + chapitres), Mosaic, Title, PostWorld (bande, post, boucle)
+src/scenes/              ← Calendar (défilement janv. → 31 déc.), Library (mois + chapitres), Mosaic, Ending (textes de fin)
 scripts/render.ts        ← rendu des MP4 et des stills
 scripts/beats.ts         ← analyse des beats
 scripts/check-photos.ts  ← contrôle taille/netteté

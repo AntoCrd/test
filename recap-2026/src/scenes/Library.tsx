@@ -9,7 +9,7 @@ import { clamp01, easeInOut, lerp, lerpRect, POP, prog, rectStyle, SNAPPY, SOFT,
 import { indexAt, CHAPTER_SEGMENTS, MONTH_CUTS } from "../lib/timeline";
 import { calGeometry } from "./Calendar";
 
-const SHADOW = "0 30px 80px rgba(0,0,0,0.16), 0 6px 20px rgba(0,0,0,0.07)";
+const SHADOW = "0 0 0 1.5px rgba(255,255,255,0.07), 0 30px 80px rgba(0,0,0,0.6)";
 const YEAR = 2026;
 
 /** Rectangle, rotation et arrondi de la grande photo selon le temps. */
@@ -27,7 +27,7 @@ const heroState = (L: Layout, t: number, fps: number) => {
   rect = lerpRect(rect, L.months.photo, p2);
   rot = lerp(rot, 0, p2);
   radius = lerp(radius, 34, p2);
-  rect = lerpRect(rect, L.location.photo, p3);
+  rect = lerpRect(rect, L.chapter.photo, p3);
   return { rect, rot, radius };
 };
 
@@ -65,10 +65,10 @@ const MonthPanel: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fps
             {MONTHS.map((mo, i) => {
               const active = clamp01(1 - Math.abs(pos - i));
               return (
-                <div key={i} style={{ position: "absolute", left: 30, right: 30, top: i * m.rowH, height: m.rowH, display: "flex", alignItems: "center", gap: 22 }}>
+                <div key={i} style={{ position: "absolute", left: 30, right: 30, top: i * m.rowH, height: m.rowH, display: "flex", alignItems: "center", gap: 22, opacity: 0.6 + 0.4 * active }}>
                   <Photo id={mo.photo} radius={16} style={{ width: m.thumb, height: m.thumb, flexShrink: 0 }} />
-                  <div style={{ fontSize: m.labelSize, fontWeight: 600, color: active > 0.5 ? "#fff" : COLORS.text, flex: 1 }}>{mo.label}</div>
-                  <div style={{ fontSize: m.labelSize * 0.72, fontWeight: 500, color: active > 0.5 ? "rgba(255,255,255,0.6)" : COLORS.secondary }}>{YEAR}</div>
+                  <div style={{ fontSize: m.labelSize, fontWeight: 600, color: active > 0.5 ? "#000" : COLORS.text, flex: 1 }}>{mo.label}</div>
+                  <div style={{ fontSize: m.labelSize * 0.72, fontWeight: 500, color: active > 0.5 ? "rgba(0,0,0,0.5)" : COLORS.secondary }}>{YEAR}</div>
                 </div>
               );
             })}
@@ -98,8 +98,9 @@ const MonthPanel: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fps
                   borderRadius: 30,
                   padding: 6,
                   boxSizing: "border-box",
-                  background: `rgba(10,10,10,${active})`,
+                  background: `rgba(255,255,255,${active})`,
                   transform: `scale(${1 + 0.06 * active})`,
+                  opacity: 0.5 + 0.5 * active,
                 }}
               >
                 <Photo id={mo.photo} radius={24} style={{ width: m.thumb, height: m.thumb }} />
@@ -109,8 +110,8 @@ const MonthPanel: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fps
                   marginTop: 14,
                   padding: "6px 16px",
                   borderRadius: 999,
-                  background: `rgba(10,10,10,${active})`,
-                  color: active > 0.5 ? "#fff" : COLORS.text,
+                  background: `rgba(255,255,255,${active})`,
+                  color: active > 0.5 ? "#000" : COLORS.secondary,
                   fontSize: m.labelSize,
                   fontWeight: 650,
                 }}
@@ -133,7 +134,7 @@ const reveal = (p: number, exit: number): React.CSSProperties => ({
 });
 
 const ChapterText: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fps }) => {
-  const lo = L.location;
+  const lo = L.chapter;
   const avail = L.W - lo.textX - (L.W - lo.textX > 900 ? 72 : 64);
   const start = TIMELINE.chapters + 0.35;
   const bars = spr(t, start - 0.05, fps, SOFT) * (1 - prog(t, TIMELINE.mosaic, TIMELINE.mosaic + 0.3));
@@ -145,7 +146,7 @@ const ChapterText: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fp
           {CHAPTER_SEGMENTS.map((seg, i) => {
             const f = prog(t, i === 0 ? start : seg.start, seg.end, (n) => n);
             return (
-              <div key={i} style={{ flex: 1, height: 8, borderRadius: 4, background: "rgba(0,0,0,0.1)", overflow: "hidden" }}>
+              <div key={i} style={{ flex: 1, height: 8, borderRadius: 4, background: "rgba(255,255,255,0.18)", overflow: "hidden" }}>
                 <div style={{ width: `${f * 100}%`, height: "100%", background: COLORS.text }} />
               </div>
             );
@@ -177,13 +178,13 @@ const ChapterText: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fp
                     padding: `${lo.badgeSize * 0.36}px ${lo.badgeSize * 0.7}px ${lo.badgeSize * 0.36}px ${lo.badgeSize * 0.5}px`,
                     borderRadius: 999,
                     background: COLORS.surface,
-                    boxShadow: "0 4px 14px rgba(0,0,0,0.08)",
+                    border: "1.5px solid rgba(255,255,255,0.08)",
                     fontSize: lo.badgeSize,
                     fontWeight: 600,
                     color: COLORS.text,
                   }}
                 >
-                  <Heart size={lo.badgeSize * 1.05} color={COLORS.red} fill={COLORS.red} />
+                  <Heart size={lo.badgeSize * 1.05} color={COLORS.text} fill={COLORS.text} />
                   {ch.badge}
                 </span>
               </div>
@@ -217,11 +218,11 @@ export const Library: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t,
           overflow: "hidden",
           transform: `rotate(${rot}deg) scale(${1 + blur * 0.05})`,
           boxShadow: SHADOW,
-          background: "#ddd",
+          background: "#1C1C1E",
         }}
       >
         <PhotoSequence ids={ids} cuts={cuts} t={t} fps={fps} large />
-        {redCover > 0 && <div style={{ position: "absolute", inset: 0, background: COLORS.red, opacity: redCover }} />}
+        {redCover > 0 && <div style={{ position: "absolute", inset: 0, background: COLORS.today, opacity: redCover }} />}
         {chip > 0 && (
           <div
             style={{
@@ -230,7 +231,8 @@ export const Library: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t,
               bottom: 28,
               padding: "14px 26px",
               borderRadius: 999,
-              background: "rgba(255,255,255,0.78)",
+              background: "rgba(20,20,22,0.55)",
+              border: "1.5px solid rgba(255,255,255,0.12)",
               backdropFilter: "blur(20px)",
               fontSize: L.months.mode === "strip" ? 40 : 34,
               fontWeight: 650,

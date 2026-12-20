@@ -5,7 +5,7 @@
  *  - Photos     : section PHOTOS (fichiers dans public/photos/)
  *  - Mois       : section MONTHS
  *  - Chapitres  : section CHAPTERS (les saisons, ou ce que tu veux)
- *  - Post final : section POST
+ *  - Fin        : section ENDING (+ SIGNATURE)
  *  - Musique    : section MUSIC (fichier dans public/music/)
  *  - Couleurs   : section COLORS
  *  - Timings    : section TIMELINE (en secondes)
@@ -56,7 +56,6 @@ export const PHOTOS = {
   autumn1: { src: null, placeholder: { kind: "hills", colors: ["#F3E5D6", "#DBAC84", "#AE7752", "#FCEEDB"], seed: 27 } },
   autumn2: { src: null, placeholder: { kind: "city", colors: ["#EEE6DD", "#CDB59C", "#9F8466", "#FAF0E0"], seed: 28 } },
 
-  avatar: { src: null, placeholder: { kind: "hills", colors: ["#E7E3DC", "#C4B9A8", "#968773", "#FFF4E2"], seed: 41 } },
 } satisfies Record<string, PhotoDef>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -96,45 +95,33 @@ export const CHAPTERS: { title: string; subtitle: string; badge: string; photos:
 //  AUTRES PHOTOS
 // ------------------------------------------------------------
 export const SCENE_PHOTOS = {
-  /** Photo qui sort de la case du 31 (et qui devient la grande photo de Janvier). */
+  /** Photo qui sort du 31 décembre (et qui devient la grande photo de Janvier). */
   pop: "jan" as PhotoId,
-  /** Photo à côté du titre "2026". */
-  title: "dec" as PhotoId,
-  /** Photo dans le rond, sur la bande orange. */
-  circle: "jul" as PhotoId,
-  /** Photos de la mosaïque (répétées si besoin pour remplir la grille). */
+  /** Photos de la mosaïque finale (répétées si besoin pour remplir la grille). */
   mosaic: ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "winter1", "spring1", "summer1", "autumn1", "winter2", "spring2", "summer2", "autumn2"] as PhotoId[],
 };
 
 // ------------------------------------------------------------
-//  POST DE FIN
+//  FIN : cartes de texte sur la mosaïque assombrie, enchaînées
+//  entre TIMELINE.ending et TIMELINE.outro.
+//  `highlight` = mot surligné en jaune (optionnel).
 // ------------------------------------------------------------
-export const POST = {
-  name: "Ton Nom",
-  handle: "@tonpseudo",
-  verified: true,
-  time: "à l'instant",
-  avatar: "avatar" as PhotoId,
-  /** Texte du post. Le mot `highlight` est surligné en jaune. */
-  text: "2026 DONE ! Otw to 2027",
-  highlight: "2027",
-};
+export const ENDING: { small?: string; big: string; highlight?: string }[] = [
+  { small: "JAN – DÉC", big: "2026" },
+  { big: "2026 DONE !" },
+  { big: "Otw to 2027", highlight: "2027" },
+];
+/** Signature discrète sous la dernière carte ("" pour masquer). */
+export const SIGNATURE = "@tonpseudo";
 
 // ------------------------------------------------------------
-//  CALENDRIER (scène d'ouverture)
+//  CALENDRIER (ouverture : défile de janvier au 31 décembre)
 // ------------------------------------------------------------
 export const CALENDAR = {
   year: 2026,
-  monthIndex: 11, // 0 = janvier ... 11 = décembre
-  monthLabel: "Décembre",
-  day: 31,
+  months: ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"],
   weekdays: ["L", "M", "M", "J", "V", "S", "D"],
   weekStartsOnMonday: true,
-};
-
-export const TITLE = {
-  small: "JAN – DEC",
-  big: "2026", // le premier "0" est remplacé par le point rouge
 };
 
 // ------------------------------------------------------------
@@ -154,16 +141,15 @@ export const MUSIC = {
 //  COULEURS
 // ------------------------------------------------------------
 export const COLORS = {
-  background: "#F2F2F7", // gris très clair iOS
-  surface: "#FFFFFF",
-  text: "#0A0A0A",
+  background: "#000000", // fond noir
+  surface: "#1C1C1E", // cartes / barre latérale (gris iOS sombre)
+  surface2: "#2C2C2E",
+  text: "#FFFFFF",
   secondary: "#8E8E93",
-  separator: "#E5E5EA",
-  red: "#FF3B30", // le point
-  orange: "#FF5A1F", // la bande finale
-  highlighter: "#FFE45C", // surligneur jaune
-  selection: "#0A0A0A", // mois actif
-  black: "#000000",
+  separator: "#2C2C2E",
+  highlighter: "#FFE45C", // surligneur jaune (le texte surligné passe en noir)
+  selection: "#FFFFFF", // mois actif (pastille blanche, texte noir)
+  today: "#FFFFFF", // rond du 31 décembre
 };
 
 export const FONT_FAMILY = `"Inter", -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif`;
@@ -173,16 +159,13 @@ export const FONT_FAMILY = `"Inter", -apple-system, "SF Pro Display", "Helvetica
 // ------------------------------------------------------------
 export const TIMELINE = {
   fps: 60,
-  calendar: 0, // zoom sur le 31 + rond rouge
-  pop: 2.0, // la photo sort de la case
-  months: 4.0, // défilement des mois
-  chapters: 11.0, // cartes chapitres (saisons)
-  mosaic: 15.0, // flou + mosaïque
-  contract: 17.0, // la mosaïque devient un point rouge
-  title: 19.0, // JAN – DEC / 2026
-  band: 20.0, // bande orange + rond photo
-  post: 23.0, // dézoom sur le post
-  outro: 27.0, // zoom dans la bande orange puis boucle
+  calendar: 0, // le calendrier défile de janvier au 31 décembre
+  pop: 3.0, // la photo sort du 31
+  months: 4.4, // défilement des mois
+  chapters: 11.4, // cartes chapitres (saisons)
+  mosaic: 16.0, // mosaïque de toutes les photos
+  ending: 20.0, // textes de fin sur la mosaïque assombrie
+  outro: 27.6, // fondu au noir puis retour au calendrier (boucle)
   end: 30.0,
 };
 
@@ -198,6 +181,6 @@ export const CUTS = {
   /** Délai avant la 1re coupe de mois (la sidebar finit d'arriver). */
   monthsLead: 0.35,
   monthCuts: null as number[] | null,
-  /** Instants des changements de photo dans les lieux (sinon répartis). */
+  /** Instants des changements de photo dans les chapitres (sinon répartis). */
   chapterCuts: null as number[] | null,
 };
