@@ -1168,6 +1168,217 @@ def music_rap_insta():
     return np.tanh(mix * 1.1)
 
 
+# ---------------------------------------------------------------- version « cinématique moderne »
+# 120 BPM, la mineur (Am - F - C - G). Pas d'orchestre ni de chœurs : une pulsation de synthé en doubles croches
+# qui s'ouvre peu à peu, un tic-tac d'horloge sur le calendrier, des impacts graves, une batterie hybride
+# (grosse caisse, claps larges, toms), des nappes larges sur le mur de photos.
+C_CHORDS = [
+    ([45, 57, 60, 64], 33),  # Am
+    ([41, 57, 60, 65], 29),  # F
+    ([48, 55, 60, 64], 36),  # C
+    ([43, 55, 59, 62], 31),  # G
+]
+
+
+def c_chord_at(t):
+    return C_CHORDS[int(np.floor((t + 1e-6 - OPEN) / BAR)) % 4]
+
+
+def osc_pulse(m, dur, cutoff, level=1.0):
+    """Note courte de synthé en dents de scie, filtrée (ostinato)."""
+    t = tl(dur)
+    v = saw(mtof(m), t, nh=min(30, int(9000 / mtof(m))))
+    v = filt(v, "lowpass", cutoff)
+    return v * np.minimum(1, t / 0.003) * np.exp(-t * 14) * 0.35 * level
+
+
+def tom(f0=110, level=1.0):
+    t = tl(0.6)
+    f = f0 * (1 + 0.6 * np.exp(-t * 18))
+    v = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 6) + filt(noise(0.6), "lowpass", 900) * np.exp(-t * 25) * 0.4
+    return v * 0.55 * level
+
+
+def hit(level=1.0):
+    """Impact grave moderne : sub qui tombe + corps + souffle, avec réverbe."""
+    t = tl(3.0)
+    f = 30 + 70 * np.exp(-t * 5)
+    s_ = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 1.3)
+    body = filt(noise(3.0), "lowpass", 600) * np.exp(-t * 4) * 0.5
+    air = filt(noise(3.0), "highpass", 3000) * np.exp(-t * 3) * 0.12
+    return reverb((s_ + body + air) * 0.9 * level, 0.35)
+
+
+def reverse_swell(dur, notes, level=1.0):
+    """Nappe inversée qui monte jusqu'à un point d'impact."""
+    x = pad(notes, dur, 3000, 1.6)
+    x = reverb(x, 0.6)[::-1].copy()
+    return x * level
+
+
+def music_cine():
+    N = secs(END)
+    drums = np.zeros((N, 2))
+    low = np.zeros((N, 2))
+    ost = np.zeros((N, 2))
+    wide = np.zeros((N, 2))
+    fx = np.zeros((N, 2))
+    kicks = []
+    S = BEAT / 4
+
+    def k_at(tb, lvl=1.0):
+        add(drums, kick(lvl), tb)
+        kicks.append(tb)
+
+    def ostinato(b, notes, bl, cutoff, lvl, octave=0, rate=1):
+        # motif en doubles croches : fondamentale, quinte, octave, tierce…
+        pat = [0, 0, 2, 0, 3, 0, 2, 1]
+        step = S / rate
+        n = int(round(bl / step))
+        for i in range(n):
+            m = notes[[1, 1, 2, 1, 3, 1, 2, 1][i % 8]] + octave
+            acc = 1.0 if i % 4 == 0 else 0.7
+            add(ost, stereo(osc_pulse(m, step * 0.95, cutoff, lvl * acc), -0.25 if i % 2 else 0.25), b + i * step)
+
+    # --- intro (calendrier) : drone grave, tic-tac d'horloge qui s'accélère avec le défilement, nappe inversée, impact
+    notes, root = C_CHORDS[0]
+    drone = pad([root, root + 7, root + 12], OPEN + 0.5, 500, 1.4) * np.linspace(0.3, 1, secs(OPEN + 0.5))[:, None]
+    add(wide, drone, 0.0)
+    add(low, sub(root, OPEN, 0.5) * np.linspace(0, 1, secs(OPEN)), 0.0)
+    t = 0.2
+    i = 0
+    while t < OPEN - 0.05:
+        add(fx, stereo(tick() * (1.4 if i % 4 == 0 else 0.9), 0.2 if i % 2 else -0.2), t)
+        rate = 0.5 if t < 1.0 else 0.25 if t < 2.0 else 0.125 if t < 2.5 else 0.0625
+        t += rate
+        i += 1
+    for k in range(int((OPEN - 1.0) / S)):  # pulsation filtrée qui s'ouvre
+        tb = 1.0 + k * S
+        cutoff = 300 + 2200 * ((tb - 1.0) / (OPEN - 1.0)) ** 2
+        add(ost, stereo(osc_pulse(notes[1], S * 0.9, cutoff, 0.7 if k % 4 else 1.0), 0), tb)
+    add(wide, reverse_swell(1.6, [n + 12 for n in notes[1:]], 0.9), OPEN - 1.6)
+    add(fx, reverb(sweep_noise(1.2, 300, 8000, lambda x: x**1.8) * env_peak(1.2, 0.98, 2.2, 1) * 0.4, 0.3), OPEN - 1.2)
+
+    add(drums, hit(1.2), OPEN)
+    add(drums, crash(), OPEN)
+
+    def section(s0, s1, kind):
+        b = s0
+        bar_i = 0
+        while b < s1 - 1e-6:
+            notes, root = c_chord_at(b)
+            bl = min(BAR, s1 - b)
+            frac = (b - s0) / max(1e-6, s1 - s0)
+            if kind == "a":
+                ostinato(b, notes, bl, 900 + 1800 * frac, 0.9)
+                add(wide, pad(notes[1:], bl, 1400, 0.9), b)
+            elif kind == "b":
+                ostinato(b, notes, bl, 2500 + 2000 * frac, 1.0)
+                ostinato(b, notes, bl, 1800, 0.45, -12)
+                add(wide, pad(notes[1:], bl, 2200, 1.0), b)
+            elif kind == "drop":
+                ostinato(b, notes, bl, 5500, 1.0)
+                ostinato(b, notes, bl, 2500, 0.5, 12)
+                add(wide, supersaw([n + 12 for n in notes[1:]] + notes[1:], bl, 7000, 1.1), b)
+            elif kind == "break":
+                add(wide, pad(notes[1:], bl + 0.4, 1200, 1.0), b)
+                add(wide, stereo(epiano([notes[3] + 12], bl, 1.2, 3000), 0), b)
+                add(wide, stereo(epiano([notes[2] + 12], bl - BEAT, 0.9, 3000), 0.2), b + 2 * BEAT)
+            elif kind == "soft":
+                ostinato(b, notes, bl, 700 + 1500 * frac, 0.6)
+                add(wide, pad(notes[1:], bl, 1300, 0.9), b)
+            # basse / sub
+            if kind in ("a", "b", "drop"):
+                for st in (0, 6, 8, 14) if kind != "a" else (0, 8):
+                    add(low, sub(root + 12 if root < 40 else root, S * (6 if st in (0, 8) else 2) * 0.95, 0.9), b + st * S)
+            elif kind in ("break", "soft"):
+                add(low, sub(root + 12 if root < 40 else root, bl, 0.5), b)
+            # batterie hybride
+            if kind == "a":
+                k_at(b)
+                k_at(b + 10 * S, 0.8)
+                add(drums, reverb(clap(1.0), 0.35), b + 8 * S)
+                for st in range(2, 16, 4):
+                    add(drums, stereo(hat(False, 0.5), 0.2), b + st * S)
+            elif kind in ("b", "drop"):
+                for st in ([0, 3, 8, 10] if kind == "b" else [0, 4, 8, 11, 12]):
+                    k_at(b + st * S, 1.0)
+                for st in (4, 12):
+                    add(drums, reverb(clap(1.1), 0.3), b + st * S)
+                    add(drums, snare(0.5), b + st * S)
+                for st in range(16):
+                    add(drums, stereo(hat(False, 0.8 if st % 4 == 2 else 0.4), 0.2 if st % 2 else -0.2), b + st * S)
+                if bar_i % 2 == 1:  # roulement de toms en fin de phrase
+                    for j, f0 in enumerate((180, 150, 120, 95)):
+                        add(drums, stereo(tom(f0, 0.9), 0.4 - 0.25 * j), b + (12 + j) * S)
+            elif kind == "break":
+                if bar_i == 0:
+                    add(drums, hit(0.7), b)
+            b += BAR
+            bar_i += 1
+
+    section(OPEN, 11.0, "a")
+    section(11.0, 17.0, "b")
+    # montée : la pulsation passe en triples croches, toms et caisse claire qui accélèrent, coupure, drop
+    notes, root = C_CHORDS[2]
+    ostinato(17.0, notes, 1.0, 3000, 0.9, 0, 1)
+    notes, root = C_CHORDS[3]
+    ostinato(18.0, notes, 0.85, 4500, 1.0, 0, 2)
+    add(wide, filt(pad(notes[1:], 1.85, 6000, 1.2), "highpass", 400), 17.0)
+    t = 17.0
+    while t < WALL - 0.15:
+        rate = 0.25 if t < 18.0 else 0.125 if t < 18.5 else 0.0625
+        g = 0.4 + 0.6 * (t - 17.0) / 1.85
+        add(drums, snare(g), t)
+        if t < 18.0:
+            add(drums, stereo(tom(100, 0.7), 0), t)
+        t += rate
+    add(fx, reverb(sweep_noise(1.9, 200, 9000, lambda x: x**1.7) * env_peak(1.9, 0.98, 2.2, 1) * 0.55, 0.3), 17.0)
+    add(wide, reverse_swell(1.0, [n + 12 for n in C_CHORDS[0][0][1:]], 0.8), WALL - 1.0)
+
+    section(WALL, FINAL, "drop")
+    add(drums, hit(1.3), WALL)
+    add(drums, crash(), WALL)
+    section(FINAL, CLOSE, "break")
+    section(CLOSE, YEARVIEW, "soft")
+    # le tic-tac revient : on approche de minuit
+    t = CLOSE + 0.3
+    i = 0
+    while t < YEARVIEW - 0.05:
+        add(fx, stereo(tick() * (1.3 if i % 2 == 0 else 0.8), 0.2 if i % 2 else -0.2), t)
+        t += 0.25 if t < YEARVIEW - 0.8 else 0.125
+        i += 1
+    add(wide, reverse_swell(1.2, [n + 12 for n in C_CHORDS[0][0][1:]], 0.9), YEARVIEW - 1.2)
+    add(fx, reverb(sweep_noise(1.0, 400, 8000, lambda x: x**2) * env_peak(1.0, 0.98, 2.5, 1) * 0.45, 0.3), YEARVIEW - 1.0)
+
+    # « 2027 » : impact, accord large, pulsation une dernière mesure, puis tout s'éteint
+    notes, root = C_CHORDS[0]
+    add(drums, hit(1.3), YEARVIEW)
+    add(drums, crash(), YEARVIEW)
+    k_at(YEARVIEW, 1.1)
+    tail = END - YEARVIEW
+    f = np.clip(1 - (tl(tail) - 0.8) / 1.7, 0, 1)
+    add(wide, supersaw([n + 12 for n in notes[1:]] + notes[1:], tail, 5000, 1.0) * (f**1.4)[:, None], YEARVIEW)
+    add(low, sub(root + 12, tail, 0.9) * f, YEARVIEW)
+    ostinato(YEARVIEW, notes, 1.0, 3500, 0.8)
+    for st in (4, 12):
+        add(drums, reverb(clap(0.9), 0.4), YEARVIEW + st * S)
+    k_at(YEARVIEW + 8 * S, 0.9)
+
+    duck = np.ones(N)
+    tt = np.arange(N) / SR
+    for k in kicks:
+        i = secs(k)
+        j = min(N, i + secs(0.3))
+        duck[i:j] = np.minimum(duck[i:j], 1 - 0.45 * np.exp(-(tt[i:j] - k) / 0.1))
+    wide *= duck[:, None]
+    ost = echo(ost, 0.375, 0.25, 2, 4000) * (0.8 + 0.2 * duck)[:, None]
+    lift = np.ones(N)
+    lift[secs(WALL) : secs(FINAL)] = 1.1
+    mix = (drums * 0.9 + low + reverb(ost, 0.2) * 1.0 + reverb(wide, 0.35) * 1.1 + fx * 0.8) * lift[:, None]
+    return np.tanh(mix * 1.1)
+
+
 # ---------------------------------------------------------------- bruitages
 def whoosh(dur, f0, f1, f2, peak=0.55, pan_from=-0.6, pan_to=0.6, level=1.0):
     """Souffle : la fréquence monte de f0 à f1 jusqu'au pic, puis redescend vers f2."""
@@ -1266,8 +1477,8 @@ def main():
 
     import sys
 
-    style = sys.argv[1] if len(sys.argv) > 1 else "rapinsta"
-    m = {"rapinsta": music_rap_insta, "garage": music_garage, "dreamy": music_dreamy, "jeune": music_jeune, "rap": music_trap, "pop": music}[style]()
+    style = sys.argv[1] if len(sys.argv) > 1 else "cine"
+    m = {"cine": music_cine, "rapinsta": music_rap_insta, "garage": music_garage, "dreamy": music_dreamy, "jeune": music_jeune, "rap": music_trap, "pop": music}[style]()
     tmp = os.path.join(ROOT, "public", "music", "demo.wav")
     write_wav(tmp, norm(m, 0.89))
     subprocess.run(

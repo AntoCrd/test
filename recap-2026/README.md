@@ -59,11 +59,11 @@ Le seul texte de la vidéo est celui du calendrier : `CALENDAR` (année et noms 
 Les coupes : par défaut, les photos se partagent `open` → `wall` en accélérant. `CUTS.sequenceCuts` permet de forcer tes propres instants (un par photo de `SEQUENCE`).
 
 ### Musique de démo et bruitages
-- `public/music/demo.mp3` : musique originale de 30 s à 120 BPM, synthétisée par `scripts/demo-audio.py` (aucun sample, aucun droit). Par défaut, rap mélodique façon Insta : trap aux accords rêveurs (piano électrique en septièmes, léger souffle cassette), 808 qui glisse, claps secs, charlestons en rafales, mélodie de synthé doux avec écho, petits ad-libs en vocal chops (sans paroles). Elle suit le montage : piano filtré pendant le calendrier, le beat tombe quand le 31 s'ouvre, les rafales arrivent à 11 s, montée puis drop sur le mur de photos (19 s), respiration sur la dernière photo, 808 et crash sur le « 2027 ».
-- Autres ambiances : `python3 scripts/demo-audio.py garage` (UK garage / house), `dreamy` (chill), `jeune` (jersey club), `rap` (trap sombre), `pop` (dance).
+- `public/music/demo.mp3` : musique originale de 30 s à 120 BPM, synthétisée par `scripts/demo-audio.py` (aucun sample, aucun droit). Par défaut, ambiance cinématique moderne, sans orchestre ni chœurs : drone grave et tic-tac d'horloge qui accélère avec le défilement du calendrier, impact grave quand le 31 s'ouvre, pulsation de synthé en doubles croches qui s'ouvre peu à peu, batterie hybride (grosse caisse, claps larges, roulements de toms), montée en triples croches, drop avec nappes larges sur le mur de photos (19 s), respiration au piano sur la dernière photo, retour du tic-tac avant minuit, impact sur le « 2027 ».
+- Autres ambiances : `python3 scripts/demo-audio.py rapinsta` (rap mélodique), `garage` (UK garage / house), `dreamy` (chill), `jeune` (jersey club), `rap` (trap sombre), `pop` (dance).
 - `public/sfx/` : bruitages courts (tics du calendrier, ouverture, montée vers le mur, fermeture, passage au 1er janvier, vue Année). `src/components/SoundEffects.tsx` les place automatiquement : si tu changes les timings, ils suivent. Les whooshes entre chaque photo sont désactivés par défaut (`SFX.transitions: false`).
 - `SFX.volume` dans `config.ts` règle les bruitages (0 = aucun) ; `MUSIC.volume` la musique.
-- Pour régénérer l'audio de démo : `python3 scripts/demo-audio.py` (rap mélodique), ou avec `garage`, `dreamy`, `jeune`, `rap`, `pop` (nécessite numpy et scipy).
+- Pour régénérer l'audio de démo : `python3 scripts/demo-audio.py` (cinématique), ou avec `rapinsta`, `garage`, `dreamy`, `jeune`, `rap`, `pop` (nécessite numpy et scipy).
 
 ### Ajouter la musique
 1. Mets le fichier dans `public/music/` (MP3, M4A ou WAV). Il remplace la musique de démo.

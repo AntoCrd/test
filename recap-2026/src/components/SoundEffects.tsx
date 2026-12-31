@@ -20,7 +20,7 @@ const BY_TRANSITION: Record<Transition, { file: string; lead: number; volume: nu
 const hits = (): Hit[] => {
   const T = TIMELINE;
   const list: Hit[] = [
-    { file: "calendar-scroll", at: 0, volume: 0.55 },
+    { file: "calendar-scroll", at: 0, volume: 0.3 },
     { file: "pop", at: 2.5, volume: 0.6 },
     { file: "iris", at: T.open - 0.12 },
     { file: "riser-wall", at: T.wall - 0.5, volume: 0.7 },
