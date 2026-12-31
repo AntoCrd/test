@@ -29,7 +29,7 @@ export const MEDIA = {
   v019: { src: "media/videos/v019.mp4", w: 1080, h: 1920, dur: 1.22 },
   v022: { src: "media/videos/v022.mp4", w: 1080, h: 1920, dur: 1.03 },
   v032: { src: "media/videos/v032.mp4", w: 1080, h: 1920, dur: 1.82 },
-  v038: { src: "media/videos/v038.mp4", w: 1080, h: 1920, dur: 1.8 },
+  v038: { src: "media/videos/v038.mp4", w: 1080, h: 1920, dur: 2.3 },
   v043: { src: "media/videos/v043.mp4", w: 1080, h: 1920, dur: 1.83 },
   v047: { src: "media/videos/v047.mp4", w: 1080, h: 1920, dur: 1.2 },
   v065: { src: "media/videos/v065.mp4", w: 1080, h: 1920, dur: 1.9 },

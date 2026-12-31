@@ -34,14 +34,18 @@ export type Step = Shot | CalendarJump;
 //  L'HISTOIRE
 // ------------------------------------------------------------
 export const STORY: Step[] = [
-  // 1. Le début d'année (3 à 9 s)
+  // 1. Le début d'année (3 à 10,5 s)
   { id: "a004", beats: 2, c: [0.5, 0.5] },
+  { from: "01-05", to: "03-10", beats: 3 },
   { id: "a022", beats: 2, c: [0.5, 0.45] },
   { id: "v032", beats: 3, c: [0.5, 0.5] },
   { id: "v010", beats: 2, c: [0.5, 0.5] },
   { id: "v038", beats: 3, c: [0.5, 0.5] },
 
-  // 2. Les courses (9 à 17 s, les grands accords à 13 s)
+  // On passe à une autre semaine
+  { from: "05-14", to: "05-23", beats: 3 },
+
+  // 2. Les courses (12 à 19,5 s, les grands accords à 16 s)
   { id: "m12", beats: 1, c: [0.5, 0.5] },
   { id: "v043", beats: 3, c: [0.5, 0.5] },
   { id: "a046", beats: 2, c: [0.5, 0.5] },
@@ -49,16 +53,19 @@ export const STORY: Step[] = [
   { id: "a048", beats: 2, c: [0.49, 0.5] },
   { id: "m11", beats: 3, c: [0.5, 0.45] },
   { id: "m13", beats: 2, c: [0.5, 0.5] },
-  { id: "a055", beats: 1, c: [0.43, 0.5] },
 
-  // 3. L'été, ça monte (17 à 23 s, la musique se suspend à 21 s)
+  // Au mois suivant
+  { from: "05-31", to: "06-12", beats: 3 },
+
+  // 3. L'été, ça monte (21 à 27,5 s, la musique se suspend à 25,5 s)
   { id: "a057", beats: 2, c: [0.55, 0.5] },
+  { id: "a055", beats: 1, c: [0.43, 0.5] },
   { id: "v065", beats: 2, c: [0.5, 0.5], speed: 1.5 },
   { id: "v068", beats: 2, c: [0.5, 0.5], speed: 1.5 },
   { id: "v016", beats: 2, c: [0.5, 0.5] },
   { id: "v080", beats: 4, c: [0.5, 0.5], speed: 1.6 },
 
-  // 4. Le drop (23 à 33 s)
+  // 4. Le drop (27,5 à 35,5 s)
   { id: "a079", beats: 2, c: [0.5, 0.5] },
   { id: "v081", beats: 2, c: [0.5, 0.5], speed: 1.4 },
   { id: "v084", beats: 1, c: [0.5, 0.5] },
@@ -69,13 +76,16 @@ export const STORY: Step[] = [
   { id: "v019", beats: 1, c: [0.5, 0.5] },
   { id: "v100", beats: 2, c: [0.5, 0.5] },
   { id: "m20", beats: 1, c: [0.55, 0.5] },
-  { id: "a103", beats: 1, c: [0.52, 0.5] },
+  { id: "a103", beats: 2, c: [0.52, 0.5] },
+
+  // De la fin de l'été à l'automne
+  { from: "08-28", to: "11-14", beats: 3 },
+
+  // 5. La fin d'année (37 à 45,5 s, piano seul à 43,5 s)
   { id: "m21", beats: 2, c: [0.5, 0.5] },
   { id: "a118", beats: 1, c: [0.53, 0.5] },
   { id: "v022", beats: 1, c: [0.5, 0.5] },
   { id: "m23", beats: 1, c: [0.5, 0.5] },
-
-  // 5. La fin d'année (33 à 39 s, piano seul à 37 s)
   { id: "v126", beats: 2, c: [0.5, 0.5], speed: 1.6 },
   { id: "v130", beats: 1, c: [0.5, 0.5] },
   { id: "m25", beats: 1, c: [0.45, 0.5] },

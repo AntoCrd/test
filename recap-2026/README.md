@@ -1,6 +1,6 @@
 # Récap 2026 (Remotion)
 
-Un petit film de 44 s sur une année, à 60 fps en H.264, pensé pour le vertical. La composition (`Recap`) est paramétrée par `format` et sait aussi sortir un horizontal :
+Un petit film de 50 s sur une année, à 60 fps en H.264, pensé pour le vertical. La composition (`Recap`) est paramétrée par `format` et sait aussi sortir un horizontal :
 
 - `out/recap-2026-vertical.mp4` : 1080×1920 (Reels, TikTok, Stories)
 - `out/recap-2026-horizontal.mp4` : 1920×1080 (YouTube, LinkedIn)
@@ -8,7 +8,7 @@ Un petit film de 44 s sur une année, à 60 fps en H.264, pensé pour le vertica
 Le fil rouge est le calendrier iOS, seul texte de la vidéo :
 
 1. il défile de janvier au 31 décembre, et le 31 s'ouvre sur l'année ;
-2. les photos et vidéos s'enchaînent dans l'ordre des dates, en coupes franches sur la musique, sans zoom ni effet ;
+2. les photos et vidéos s'enchaînent dans l'ordre des dates, en coupes franches sur la musique, sans zoom ni effet. Entre deux grands moments, la photo se range dans son jour, le calendrier défile jusqu'à une autre semaine ou un autre mois, et on plonge dans la photo suivante ;
 3. la dernière image se referme sur le 31 décembre ;
 4. l'année 2026, remplie de photos, devient 2027, vide.
 
@@ -60,7 +60,7 @@ Une liste de plans, dans l'ordre. Un plan :
 - `c` : le point à garder au centre en vertical (0 à 1, de gauche à droite et de haut en bas) ; `ch` : pareil en horizontal (sinon `c`). À régler avant de rendre l'horizontal ;
 - `speed` : vitesse d'une vidéo.
 
-En option, un passage par le calendrier entre deux plans (la photo se range dans son jour, on plonge dans un autre) : `{ from: "05-14", to: "05-23", beats: 3 }` (mois-jour).
+Un passage par le calendrier entre deux plans : `{ from: "05-14", to: "05-23", beats: 3 }` (mois-jour).
 
 **Changer une photo** : remplace le fichier dans `public/media/photos/` en gardant son nom. Si ses dimensions changent, mets-les à jour dans `src/media.generated.ts`, puis ajuste `c` et `ch`. Pense aussi à la vignette du jour.
 
