@@ -87,12 +87,12 @@ export const FINAL_PHOTO: PhotoId = "m25";
 //    whip   : glissé rapide horizontal               whipV : glissé rapide vertical
 //    strips : la suivante tombe en bandes            cut   : coupe sèche avec petit zoom
 // ------------------------------------------------------------
-export type Transition = "zoom" | "mask" | "slide" | "blur" | "whip" | "whipV" | "strips" | "cut";
+export type Transition = "zoom" | "flash" | "mask" | "slide" | "blur" | "whip" | "whipV" | "strips" | "cut";
 export const TRANSITIONS = {
   /** Plans longs (plus de 0,7 s). */
-  slow: ["zoom", "mask", "slide", "blur"] as Transition[],
+  slow: ["zoom", "flash", "blur", "whip"] as Transition[],
   /** Plans moyens (0,38 à 0,7 s). */
-  medium: ["whip", "strips", "zoom", "whipV", "mask"] as Transition[],
+  medium: ["whip", "zoom", "flash", "whipV"] as Transition[],
   /** Plans courts. */
   fast: ["cut"] as Transition[],
   /** Durée du premier et du dernier plan (en proportion) : 1.15 et 0.24 = ça accélère ~5 fois. */
@@ -130,6 +130,17 @@ export const MUSIC = {
 //  (tics du calendrier, ouverture, montée vers le drop, fermeture, 2027…).
 //  Fichiers dans public/sfx/. volume 0 = aucun bruitage.
 // ------------------------------------------------------------
+/** Look « film » sur la partie photos : grain, vignettage, bandes cinéma (en horizontal),
+ *  vidéos au ralenti. Mets grain à 0 ou bars à false pour les enlever. */
+export const FILM = {
+  grain: 0.09,
+  vignette: 0.45,
+  /** Bandes noires 2.39:1 en horizontal (en vertical elles tomberaient sous l'interface Instagram). */
+  bars: true,
+  /** Vitesse des vidéos (1 = normal, 0.6 = ralenti). */
+  videoSpeed: 0.6,
+};
+
 export const SFX = {
   volume: 0.6,
   /** true = un whoosh à chaque transition entre les photos (désactivé : trop chargé). */

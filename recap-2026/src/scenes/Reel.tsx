@@ -23,6 +23,17 @@ const Shot: React.FC<{ id: PhotoId; k: number; t: number }> = ({ id, k, t }) => 
   );
 };
 
+/** Secousse de caméra qui s'amortit (sur les coupes sèches et les impacts). */
+export const shake = (dt: number, seed: number, amp = 14) => {
+  if (dt < 0 || dt > 0.35) return { x: 0, y: 0, r: 0 };
+  const d = Math.exp(-dt * 11) * amp;
+  return {
+    x: Math.sin(dt * 70 + seed * 1.7) * d,
+    y: Math.cos(dt * 83 + seed * 2.3) * d * 0.8,
+    r: Math.sin(dt * 61 + seed) * d * 0.04,
+  };
+};
+
 const durationOf = (tr: Transition, shot: number) => {
   switch (tr) {
     case "whip":
@@ -30,6 +41,8 @@ const durationOf = (tr: Transition, shot: number) => {
       return 0.14;
     case "cut":
       return 0;
+    case "flash":
+      return Math.min(0.4, shot * 0.45);
     case "strips":
       return Math.min(0.32, shot * 0.6);
     default:
@@ -58,7 +71,8 @@ export const Reel: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fp
   let body: React.ReactNode;
   if (raw >= 1 || tr === "cut") {
     const punch = tr === "cut" ? 1.1 - 0.1 * spr(t, s, fps, { damping: 30, stiffness: 180 }) : 1;
-    body = <AbsoluteFill style={{ transform: `scale(${punch})` }}>{cur}</AbsoluteFill>;
+    const sh = tr === "cut" ? shake(t - s, k) : { x: 0, y: 0, r: 0 };
+    body = <AbsoluteFill style={{ transform: `translate(${sh.x}px, ${sh.y}px) rotate(${sh.r}deg) scale(${punch})` }}>{cur}</AbsoluteFill>;
   } else if (tr === "iris") {
     // le rond du 31 décembre s'ouvre sur la première photo
     const g = calGeometry(L);
@@ -79,6 +93,17 @@ export const Reel: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fp
       <>
         <AbsoluteFill style={{ transform: `scale(${lerp(0.82, 1, p)})`, filter: blur(16 * (1 - p)) }}>{cur}</AbsoluteFill>
         {prev && <AbsoluteFill style={{ transform: `scale(${1 + 0.9 * p})`, filter: blur(22 * p), opacity: 1 - p }}>{prev}</AbsoluteFill>}
+      </>
+    );
+  } else if (tr === "flash") {
+    // surexposition chaude : l'image brûle, on passe à la suivante dans la lumière
+    const p = raw;
+    const peak = Math.sin(Math.PI * p);
+    const show = p < 0.5 ? prev : cur;
+    body = (
+      <>
+        <AbsoluteFill style={{ filter: `brightness(${1 + 1.6 * peak}) saturate(${1 - 0.4 * peak})`, transform: `scale(${p < 0.5 ? 1 + 0.06 * p : 1.03 - 0.03 * p})` }}>{show}</AbsoluteFill>
+        <AbsoluteFill style={{ background: "radial-gradient(ellipse at 30% 40%, rgba(255,214,160,0.95), rgba(255,140,60,0.55) 45%, rgba(255,90,40,0) 75%)", mixBlendMode: "screen", opacity: peak }} />
       </>
     );
   } else if (tr === "mask") {

@@ -8,6 +8,7 @@ type Hit = { file: string; at: number; volume?: number };
 // bruitage de chaque transition, et décalage pour que le « pic » tombe sur la coupe
 const BY_TRANSITION: Record<Transition, { file: string; lead: number; volume: number }> = {
   zoom: { file: "whoosh-zoom", lead: 0.3, volume: 0.8 },
+  flash: { file: "whoosh-soft", lead: 0.15, volume: 0.7 },
   mask: { file: "whoosh-soft", lead: 0.12, volume: 0.8 },
   slide: { file: "whoosh-slide", lead: 0.15, volume: 0.8 },
   blur: { file: "air", lead: 0.2, volume: 0.7 },

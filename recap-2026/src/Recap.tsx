@@ -9,6 +9,7 @@ import { Final } from "./scenes/Final";
 import { Drop } from "./scenes/Drop";
 import { Reel } from "./scenes/Reel";
 import { SoundEffects } from "./components/SoundEffects";
+import { FilmLook } from "./components/FilmLook";
 
 export type RecapProps = { format: Format; music?: boolean };
 
@@ -47,6 +48,7 @@ export const Recap: React.FC<RecapProps> = ({ format, music = true }) => {
         </AbsoluteFill>
       )}
       {t >= T.final - 0.35 && t < T.close + 0.62 && <Final L={L} t={t} />}
+      <FilmLook L={L} t={t} frame={frame} />
       {loopIn > 0 && (
         <AbsoluteFill style={{ opacity: loopIn }}>
           <Calendar L={L} t={0} fps={fps} />

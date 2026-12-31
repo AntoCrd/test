@@ -31,10 +31,15 @@ Ordre conseillé après une modification : `npm run check-photos && npm run beat
 
 ## Tout se règle dans `src/config.ts`
 
-### Vidéos
-Une entrée de `PHOTOS` peut être une vidéo : `src: "videos/x.mp4"`. Mets dans `public/videos/` un extrait court (3 s, H.264), il est joué sans son, depuis son début, à chaque fois que le plan apparaît. Les vidéos iPhone (HEVC) doivent être converties, par exemple : `ffmpeg -ss 5 -t 3.2 -i IMG_1234.MOV -an -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30" -c:v libx264 -crf 18 -pix_fmt yuv420p public/videos/x.mp4` (`-ss` = où commence l'extrait).
+### Look « film »
+- **Étalonnage** : `bash scripts/grade-media.sh` applique le même étalonnage ciné (noirs un peu relevés, ombres bleu-vert, hautes lumières chaudes) aux originaux de `public/media-src/photos` et `public/media-src/videos`, et écrit les versions utilisées dans `public/photos` et `public/videos`. Relance-le après avoir ajouté une image.
+- **`FILM`** dans `config.ts` : grain (`grain`, 0 = aucun), vignettage, bandes cinéma 2.39:1 en horizontal (`bars`), vitesse des vidéos (`videoSpeed`, 0.6 = ralenti).
+- Transitions : zoom traversant, surexposition chaude (`flash`), fondu flou, whip ; coupes sèches avec secousse de caméra à la fin ; au drop, flash chaud, secousse et éclat de lumière à chaque coupe.
 
-Le dépôt est public : `public/photos/`, `public/videos/` et les rendus `out/*.mp4` sont ignorés par git pour ne pas publier tes images.
+### Vidéos
+Une entrée de `PHOTOS` peut être une vidéo : `src: "videos/x.mp4"`. Mets dans `public/media-src/videos/` un extrait court (3 s, H.264), il est joué sans son, depuis son début, à chaque fois que le plan apparaît. Les vidéos iPhone (HEVC) doivent être converties, par exemple : `ffmpeg -ss 5 -t 3.2 -i IMG_1234.MOV -an -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30" -c:v libx264 -crf 18 -pix_fmt yuv420p public/media-src/videos/x.mp4` puis `bash scripts/grade-media.sh` (`-ss` = où commence l'extrait).
+
+Le dépôt est public : `public/media-src/`, `public/photos/`, `public/videos/` et les rendus `out/*.mp4` sont ignorés par git pour ne pas publier tes images.
 
 ### Changer les photos
 1. Copie tes fichiers dans `public/photos/`.

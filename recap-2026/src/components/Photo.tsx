@@ -1,6 +1,6 @@
 import React from "react";
 import { Img, OffthreadVideo, Sequence, staticFile, useVideoConfig } from "remotion";
-import { PHOTOS, PhotoDef, PhotoId } from "../config";
+import { FILM, PHOTOS, PhotoDef, PhotoId } from "../config";
 
 const defOf = (id: PhotoId): PhotoDef => PHOTOS[id];
 
@@ -29,7 +29,7 @@ export const PhotoContent: React.FC<{ id: PhotoId; large?: boolean; from?: numbe
   if (isVideo(id)) {
     return (
       <Sequence from={Math.round(from * fps)} layout="none">
-        <OffthreadVideo src={photoUrl(id)} muted style={cover} />
+        <OffthreadVideo src={photoUrl(id)} muted playbackRate={FILM.videoSpeed} style={cover} />
       </Sequence>
     );
   }

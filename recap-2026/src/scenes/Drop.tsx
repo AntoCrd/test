@@ -1,9 +1,10 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
-import { COLORS, DROP_PHOTOS, TIMELINE } from "../config";
+import { DROP_PHOTOS, TIMELINE } from "../config";
 import type { Layout } from "../layout";
 import { PhotoContent } from "../components/Photo";
 import { clamp01, easeOut, prog, spr } from "../lib/anim";
+import { shake } from "./Reel";
 
 /** Instants des coupes du drop : la première photo tient 2 temps (l'impact), puis une par temps. */
 export const dropCuts = (): number[] => {
@@ -34,12 +35,24 @@ export const Drop: React.FC<{ L: Layout; t: number; fps: number }> = ({ t, fps }
   const expo = 1 + 0.45 * (1 - prog(t, s, s + 0.16, easeOut));
   const flash = 1 - prog(t, T.wall, T.wall + 0.45, easeOut);
   const dir = k % 2 ? -1 : 1;
+  const sh = shake(t - s, k + 3, k === 0 ? 26 : 12);
   return (
-    <AbsoluteFill style={{ background: COLORS.background }}>
-      <AbsoluteFill style={{ transform: `scale(${scale}) translateX(${dir * (u - 0.5) * 1.2}%)`, filter: `brightness(${expo.toFixed(3)})` }}>
+    <AbsoluteFill style={{ background: "#000" }}>
+      <AbsoluteFill style={{ transform: `translate(${sh.x}px, ${sh.y}px) rotate(${sh.r}deg) scale(${scale}) translateX(${dir * (u - 0.5) * 1.2}%)`, filter: `brightness(${expo.toFixed(3)})` }}>
         <PhotoContent id={DROP_PHOTOS[k]} large from={s} />
       </AbsoluteFill>
-      {flash > 0 && <AbsoluteFill style={{ background: COLORS.today, opacity: flash }} />}
+      {flash > 0 && <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 45%, #FFF6E8, #FFD9A8 55%, #FF9E5E)", opacity: flash }} />}
+      {/* éclat de lumière chaude qui traverse l'image à chaque coupe */}
+      {k > 0 && (
+        <AbsoluteFill
+          style={{
+            background: `linear-gradient(${100 + k * 40}deg, rgba(255,150,70,0) 30%, rgba(255,190,120,0.55) 50%, rgba(255,150,70,0) 70%)`,
+            mixBlendMode: "screen",
+            opacity: 1 - prog(t, s, s + 0.3, easeOut),
+            transform: `translateX(${(prog(t, s, s + 0.3, easeOut) - 0.5) * 60}%)`,
+          }}
+        />
+      )}
     </AbsoluteFill>
   );
 };

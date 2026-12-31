@@ -22,7 +22,7 @@ const browserExecutable = [process.env.REMOTION_BROWSER, "/opt/pw-browsers/chrom
 
 (async () => {
   if (NOT_FOR_LARGE.length) {
-    console.warn(`⚠️  Photos trop petites/floues, non utilisées en grand : ${NOT_FOR_LARGE.join(", ")}`);
+    console.warn(`⚠️  Photos petites ou floues (moins nettes en plein écran) : ${NOT_FOR_LARGE.join(", ")}`);
   }
   const serveUrl = await bundle({ entryPoint: path.join(root, "src/index.ts"), publicDir: path.join(root, "public") });
   for (const format of formats) {
