@@ -5,7 +5,7 @@ Vidéo « récap de mon année » de 30 s, 60 fps, H.264, en deux formats issus 
 - `out/recap-2026-vertical.mp4` : 1080×1920 (Reels / TikTok / Stories)
 - `out/recap-2026-horizontal.mp4` : 1920×1080 (YouTube / LinkedIn)
 
-> Un « inside ma vie » en film, quasiment sans texte : le calendrier iOS défile jusqu'au 31 décembre, le 31 s'ouvre sur les photos, qui s'enchaînent avec des transitions variées en accélérant, un mur 3D de toutes les photos, puis une dernière photo qui se referme sur le 31 décembre ; le calendrier passe au 1er janvier 2027 et dézoome sur la vue Année « 2027 ». Version actuelle : **sans photos**, remplacées par des fonds flous (effet bokeh) pré-générés dans `public/placeholders/`. Le son est une **musique de démo et des bruitages** composés pour ce montage (voir plus bas).
+> Un « inside ma vie » en film, quasiment sans texte : le calendrier iOS défile jusqu'au 31 décembre, le 31 s'ouvre sur les photos, qui s'enchaînent avec des transitions variées en accélérant, un drop où tes meilleures photos passent en plein écran sur le beat, puis une dernière photo qui se referme sur le 31 décembre ; le calendrier passe au 1er janvier 2027 et dézoome sur la vue Année « 2027 ». Version actuelle : **sans photos**, remplacées par des fonds flous (effet bokeh) pré-générés dans `public/placeholders/`. Le son est une **musique de démo et des bruitages** composés pour ce montage (voir plus bas).
 
 ## Installation
 
@@ -44,7 +44,7 @@ Ordre conseillé après une modification : `npm run check-photos && npm run beat
 Où chaque photo apparaît :
 - `SEQUENCE` : toutes les photos du film, dans l'ordre. Une même photo peut revenir ;
 - `FINAL_PHOTO` : la dernière photo, celle qui se referme sur le 1er janvier ;
-- le mur 3D reprend toutes les photos de `SEQUENCE`.
+- le drop (19–23 s) passe les photos de `DROP_PHOTOS`, une par beat (la première tient un peu plus longtemps, sur l'impact).
 
 **Photos trop petites ou floues** : `npm run check-photos` signale toute photo dont le petit côté fait moins de 1080 px, ou dont la netteté est trop faible. Les photos signalées ne sont pas utilisées en grand (la grande photo garde alors le visuel de remplacement). Le rendu rappelle la liste au démarrage.
 
@@ -59,9 +59,9 @@ Le seul texte de la vidéo est celui du calendrier : `CALENDAR` (année et noms 
 Les coupes : par défaut, les photos se partagent `open` → `wall` en accélérant. `CUTS.sequenceCuts` permet de forcer tes propres instants (un par photo de `SEQUENCE`).
 
 ### Musique de démo et bruitages
-- `public/music/demo.mp3` : musique originale de 30 s à 120 BPM, synthétisée par `scripts/demo-audio.py` (aucun sample, aucun droit). Par défaut, ambiance cinématique moderne, sans orchestre ni chœurs : drone grave et tic-tac d'horloge qui accélère avec le défilement du calendrier, impact grave quand le 31 s'ouvre, pulsation de synthé en doubles croches qui s'ouvre peu à peu, batterie hybride (grosse caisse, claps larges, roulements de toms), montée en triples croches, drop avec nappes larges sur le mur de photos (19 s), respiration au piano sur la dernière photo, retour du tic-tac avant minuit, impact sur le « 2027 ».
+- `public/music/demo.mp3` : musique originale de 30 s à 120 BPM, synthétisée par `scripts/demo-audio.py` (aucun sample, aucun droit). Par défaut, ambiance cinématique moderne, sans orchestre ni chœurs : drone grave et tic-tac d'horloge qui accélère avec le défilement du calendrier, impact grave quand le 31 s'ouvre, pulsation de synthé en doubles croches qui s'ouvre peu à peu, batterie hybride dense dès 3 s (grosse caisse syncopée, claps larges, charlestons en doubles croches, roulements de toms), montée en triples croches, drop en quatre temps avec nappes larges (19 s), respiration où le groove continue sur la dernière photo, retour du tic-tac avant minuit, impact sur le « 2027 ».
 - Autres ambiances : `python3 scripts/demo-audio.py rapinsta` (rap mélodique), `garage` (UK garage / house), `dreamy` (chill), `jeune` (jersey club), `rap` (trap sombre), `pop` (dance).
-- `public/sfx/` : bruitages courts (tics du calendrier, ouverture, montée vers le mur, fermeture, passage au 1er janvier, vue Année). `src/components/SoundEffects.tsx` les place automatiquement : si tu changes les timings, ils suivent. Les whooshes entre chaque photo sont désactivés par défaut (`SFX.transitions: false`).
+- `public/sfx/` : bruitages courts (tics du calendrier, ouverture, montée vers le drop, fermeture, passage au 1er janvier, vue Année). `src/components/SoundEffects.tsx` les place automatiquement : si tu changes les timings, ils suivent. Les whooshes entre chaque photo sont désactivés par défaut (`SFX.transitions: false`).
 - `SFX.volume` dans `config.ts` règle les bruitages (0 = aucun) ; `MUSIC.volume` la musique.
 - Pour régénérer l'audio de démo : `python3 scripts/demo-audio.py` (cinématique), ou avec `rapinsta`, `garage`, `dreamy`, `jeune`, `rap`, `pop` (nécessite numpy et scipy).
 
@@ -77,13 +77,13 @@ Les coupes : par défaut, les photos se partagent `open` → `wall` en accélér
 ## Déroulé
 1. **0–3 s** : l'app Calendrier en mode sombre défile de janvier au 31 décembre, qui se remplit d'un rond blanc ; la caméra plonge dedans.
 2. **3–19 s** : le rond s'ouvre sur la première photo. Les photos s'enchaînent, d'abord en plans lents avec des transitions douces (zoom, ouverture au centre, glissé vers le haut, fondu flou), puis plus vite (glissés rapides, bandes), jusqu'à des coupes sèches sur le beat.
-3. **19–23 s** : le drop : la caméra recule et révèle un mur 3D de toutes les photos, qui défile.
+3. **19–23 s** : le drop : flash blanc sur l'impact, puis les meilleures photos (`DROP_PHOTOS`) en plein écran, une par beat, chacune avec un petit zoom qui claque.
 4. **23–25 s** : respiration sur une dernière photo, plan lent.
 5. **25–27,4 s** : elle se referme en rond blanc sur le 31 décembre 2026. La caméra recule, le calendrier défile jusqu'à « Janvier 2027 », l'année roule de 2026 à 2027 en haut et le rond glisse du 31 au 1er.
 6. **27,4–30 s** : dézoom sur la vue Année avec le grand « 2027 », puis fondu au noir et retour au début (la vidéo boucle).
 
 ## Mise en page par format
-`src/layout.ts` : réglages du calendrier et taille des tuiles du mur. Seul le calendrier contient du texte, et en vertical il reste hors des 250 px du haut et du bas.
+`src/layout.ts` : réglages du calendrier (les tuiles `grid` ne servent plus). Seul le calendrier contient du texte, et en vertical il reste hors des 250 px du haut et du bas.
 
 ## Structure
 
@@ -91,7 +91,7 @@ Les coupes : par défaut, les photos se partagent `open` → `wall` en accélér
 src/config.ts            ← tes données
 src/layout.ts            ← mise en page vertical / horizontal
 src/Recap.tsx            ← enchaînement des scènes + musique
-src/scenes/              ← Calendar (ouverture), EndCalendar (passage à 2027 + vue Année), Reel (photos + transitions), Grid (mur 3D), Final (dernière photo)
+src/scenes/              ← Calendar (ouverture), EndCalendar (passage à 2027 + vue Année), Reel (photos + transitions), Drop (meilleures photos sur le drop), Final (dernière photo)
 src/components/          ← Photo
 scripts/make-placeholders.ts ← génère les visuels de remplacement
 scripts/render.ts        ← rendu des MP4 et des stills

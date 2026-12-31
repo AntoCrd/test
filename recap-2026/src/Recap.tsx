@@ -6,7 +6,7 @@ import { easeInOut, prog } from "./lib/anim";
 import { Calendar } from "./scenes/Calendar";
 import { EndCalendar } from "./scenes/EndCalendar";
 import { Final } from "./scenes/Final";
-import { Grid } from "./scenes/Grid";
+import { Drop } from "./scenes/Drop";
 import { Reel } from "./scenes/Reel";
 import { SoundEffects } from "./components/SoundEffects";
 
@@ -40,7 +40,7 @@ export const Recap: React.FC<RecapProps> = ({ format, music = true }) => {
       <SoundEffects fps={fps} />
       {t < T.open + 1 && <Calendar L={L} t={t} fps={fps} />}
       {t >= T.open && t < T.wall + 0.3 && <Reel L={L} t={t} fps={fps} />}
-      {t >= T.wall && t < T.final + 0.45 && <Grid L={L} t={t} fps={fps} />}
+      {t >= T.wall && t < T.final + 0.45 && <Drop L={L} t={t} fps={fps} />}
       {t >= T.close && endOut < 1 && (
         <AbsoluteFill style={{ opacity: 1 - endOut }}>
           <EndCalendar L={L} t={t} fps={fps} />

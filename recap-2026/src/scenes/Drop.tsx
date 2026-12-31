@@ -1,0 +1,45 @@
+import React from "react";
+import { AbsoluteFill } from "remotion";
+import { COLORS, DROP_PHOTOS, TIMELINE } from "../config";
+import type { Layout } from "../layout";
+import { PhotoContent } from "../components/Photo";
+import { clamp01, easeOut, prog, spr } from "../lib/anim";
+
+/** Instants des coupes du drop : la première photo tient 2 temps (l'impact), puis une par temps. */
+export const dropCuts = (): number[] => {
+  const T = TIMELINE;
+  const beat = 0.5;
+  const cuts = [T.wall];
+  let c = T.wall + 2 * beat;
+  while (cuts.length < DROP_PHOTOS.length && c < T.final - 0.2) {
+    cuts.push(c);
+    c += beat;
+  }
+  return cuts;
+};
+const CUTS = dropCuts();
+
+/** Le drop : flash blanc sur l'impact, puis les meilleures photos, chacune avec un zoom qui claque. */
+export const Drop: React.FC<{ L: Layout; t: number; fps: number }> = ({ t, fps }) => {
+  const T = TIMELINE;
+  let k = 0;
+  while (k + 1 < CUTS.length && t >= CUTS[k + 1]) k++;
+  const s = CUTS[k];
+  const end = k + 1 < CUTS.length ? CUTS[k + 1] : T.final + 0.45;
+  const u = clamp01((t - s) / (end - s));
+  // zoom qui claque à l'entrée, puis lente poussée
+  const punch = 1 - spr(t, s, fps, { damping: 22, stiffness: 220 });
+  const scale = 1.03 + 0.16 * punch + 0.05 * u;
+  // petit sursaut de lumière sur chaque coupe, gros flash blanc sur l'impact
+  const expo = 1 + 0.45 * (1 - prog(t, s, s + 0.16, easeOut));
+  const flash = 1 - prog(t, T.wall, T.wall + 0.45, easeOut);
+  const dir = k % 2 ? -1 : 1;
+  return (
+    <AbsoluteFill style={{ background: COLORS.background }}>
+      <AbsoluteFill style={{ transform: `scale(${scale}) translateX(${dir * (u - 0.5) * 1.2}%)`, filter: `brightness(${expo.toFixed(3)})` }}>
+        <PhotoContent id={DROP_PHOTOS[k]} large />
+      </AbsoluteFill>
+      {flash > 0 && <AbsoluteFill style={{ background: COLORS.today, opacity: flash }} />}
+    </AbsoluteFill>
+  );
+};

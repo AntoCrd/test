@@ -68,6 +68,10 @@ export const SEQUENCE: PhotoId[] = [
   "jun", "aug",
 ];
 
+/** Le drop (TIMELINE.wall → final) : tes meilleures photos en plein écran, une par beat,
+ *  chacune avec un petit zoom qui claque. La première tient un peu plus longtemps (l'impact). */
+export const DROP_PHOTOS: PhotoId[] = ["best1", "jul", "best2", "aug", "best4", "jun", "may"];
+
 /** Dernière photo, celle qui se referme sur le 1er janvier. */
 export const FINAL_PHOTO: PhotoId = "best3";
 
@@ -118,7 +122,7 @@ export const MUSIC = {
 
 // ------------------------------------------------------------
 //  BRUITAGES : placés automatiquement aux moments clés
-//  (tics du calendrier, ouverture, montée vers le mur, fermeture, 2027…).
+//  (tics du calendrier, ouverture, montée vers le drop, fermeture, 2027…).
 //  Fichiers dans public/sfx/. volume 0 = aucun bruitage.
 // ------------------------------------------------------------
 export const SFX = {
@@ -148,7 +152,7 @@ export const TIMELINE = {
   fps: 60,
   calendar: 0, // le calendrier défile jusqu'au 31 décembre
   open: 3.0, // le 31 s'ouvre sur la première photo, puis les photos s'enchaînent
-  wall: 19.0, // on recule : le mur de toutes les photos
+  wall: 19.0, // le drop : les meilleures photos en plein écran, une par beat (DROP_PHOTOS)
   final: 23.0, // dernière photo, plan lent
   close: 25.0, // elle se referme en rond : le 31 décembre 2026
   newYear: 26.4, // le calendrier défile jusqu'au 1er janvier 2027

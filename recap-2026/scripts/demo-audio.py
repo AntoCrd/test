@@ -1270,7 +1270,7 @@ def music_cine():
             bl = min(BAR, s1 - b)
             frac = (b - s0) / max(1e-6, s1 - s0)
             if kind == "a":
-                ostinato(b, notes, bl, 900 + 1800 * frac, 0.9)
+                ostinato(b, notes, bl, 1600 + 2200 * frac, 0.95)
                 add(wide, pad(notes[1:], bl, 1400, 0.9), b)
             elif kind == "b":
                 ostinato(b, notes, bl, 2500 + 2000 * frac, 1.0)
@@ -1281,39 +1281,54 @@ def music_cine():
                 ostinato(b, notes, bl, 2500, 0.5, 12)
                 add(wide, supersaw([n + 12 for n in notes[1:]] + notes[1:], bl, 7000, 1.1), b)
             elif kind == "break":
+                ostinato(b, notes, bl, 900, 0.55)
                 add(wide, pad(notes[1:], bl + 0.4, 1200, 1.0), b)
                 add(wide, stereo(epiano([notes[3] + 12], bl, 1.2, 3000), 0), b)
                 add(wide, stereo(epiano([notes[2] + 12], bl - BEAT, 0.9, 3000), 0.2), b + 2 * BEAT)
             elif kind == "soft":
-                ostinato(b, notes, bl, 700 + 1500 * frac, 0.6)
+                ostinato(b, notes, bl, 1200 + 2500 * frac, 0.75)
                 add(wide, pad(notes[1:], bl, 1300, 0.9), b)
             # basse / sub
             if kind in ("a", "b", "drop"):
-                for st in (0, 6, 8, 14) if kind != "a" else (0, 8):
+                for st in (0, 6, 8, 14) if kind != "a" else (0, 6, 8, 14):
                     add(low, sub(root + 12 if root < 40 else root, S * (6 if st in (0, 8) else 2) * 0.95, 0.9), b + st * S)
             elif kind in ("break", "soft"):
                 add(low, sub(root + 12 if root < 40 else root, bl, 0.5), b)
-            # batterie hybride
-            if kind == "a":
-                k_at(b)
-                k_at(b + 10 * S, 0.8)
-                add(drums, reverb(clap(1.0), 0.35), b + 8 * S)
-                for st in range(2, 16, 4):
-                    add(drums, stereo(hat(False, 0.5), 0.2), b + st * S)
-            elif kind in ("b", "drop"):
-                for st in ([0, 3, 8, 10] if kind == "b" else [0, 4, 8, 11, 12]):
-                    k_at(b + st * S, 1.0)
+            # batterie hybride, plus dense à chaque partie
+            if kind in ("a", "b", "drop"):
+                kp = {"a": [0, 6, 8, 11], "b": [0, 3, 6, 8, 10, 14], "drop": [0, 4, 8, 10, 12, 14]}[kind]
+                for st in kp:
+                    k_at(b + st * S, 1.0 if st % 4 == 0 else 0.85)
                 for st in (4, 12):
                     add(drums, reverb(clap(1.1), 0.3), b + st * S)
-                    add(drums, snare(0.5), b + st * S)
+                    add(drums, snare(0.55), b + st * S)
+                if kind != "a":
+                    add(drums, snare(0.25), b + 7 * S)
+                    add(drums, snare(0.3), b + 15 * S)
                 for st in range(16):
-                    add(drums, stereo(hat(False, 0.8 if st % 4 == 2 else 0.4), 0.2 if st % 2 else -0.2), b + st * S)
-                if bar_i % 2 == 1:  # roulement de toms en fin de phrase
+                    lv = 0.85 if st % 4 == 2 else 0.45 if kind != "a" or st % 2 == 0 else 0
+                    if lv:
+                        add(drums, stereo(hat(False, lv), 0.2 if st % 2 else -0.2), b + st * S)
+                if kind == "drop":
+                    for st in (2, 6, 10, 14):
+                        add(drums, stereo(hat(True, 0.45), 0.3), b + st * S)
+                    for st in range(0, 16, 2):
+                        add(drums, stereo(shaker(0.7), -0.4), b + st * S + S / 2)
+                if bar_i % 2 == 1 or kind == "drop":  # roulement de toms en fin de mesure
                     for j, f0 in enumerate((180, 150, 120, 95)):
                         add(drums, stereo(tom(f0, 0.9), 0.4 - 0.25 * j), b + (12 + j) * S)
-            elif kind == "break":
-                if bar_i == 0:
+            elif kind in ("break", "soft"):
+                # le groove ne s'arrête pas : grosse caisse étouffée en noires, charlestons légers
+                if kind == "break" and bar_i == 0:
                     add(drums, hit(0.7), b)
+                for i in range(4):
+                    k = filt(kick(0.8), "lowpass", 400)
+                    add(drums, k, b + i * BEAT)
+                    kicks.append(b + i * BEAT)
+                    add(drums, stereo(hat(False, 0.35), 0.2), b + i * BEAT + 2 * S)
+                if kind == "soft":
+                    add(drums, reverb(clap(0.6), 0.4), b + 4 * S)
+                    add(drums, reverb(clap(0.6), 0.4), b + 12 * S)
             b += BAR
             bar_i += 1
 
