@@ -31,6 +31,7 @@ npm install
 | `npm run render` | Rend les deux formats, l'un après l'autre |
 | `npm run render -- vertical --audio` | Refait seulement le son d'une vidéo déjà rendue (rapide, images inchangées) |
 | `npm run render -- --no-music` | Sans musique (`out/*-sans-musique.mp4`), pour ajouter un son dans l'appli |
+| `REMOTION_BPM=140 npm run render -- vertical --no-music --name=x` | Idem, avec tout le montage réglé sur le tempo du titre qui sera ajouté dans l'appli (ici 140 BPM) |
 
 Après une modification : `npm run check-photos`, `npm run stills`, regarder les images, puis `npm run render -- vertical`.
 

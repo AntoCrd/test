@@ -107,7 +107,7 @@ export const CALENDAR = {
 // ------------------------------------------------------------
 //  TIMELINE (secondes)
 // ------------------------------------------------------------
-const BPM = 125; // celui de la musique (voir MUSIC)
+const BPM = Number(process.env.REMOTION_BPM ?? 125); // celui de la musique (voir MUSIC)
 const BEAT = 60 / BPM;
 const OPEN = 3.0; // le calendrier défile jusqu'au 31 décembre, puis s'ouvre sur le premier plan
 const CLOSE = OPEN + STORY.reduce((s, x) => s + x.beats * BEAT, 0) - BEAT;

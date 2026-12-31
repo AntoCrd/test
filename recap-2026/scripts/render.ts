@@ -20,6 +20,8 @@ const stills = args.includes("--stills");
 const noMusic = args.includes("--no-music");
 const audioOnly = args.includes("--audio");
 const musicFile = args.find((a) => a.startsWith("--music="))?.split("=")[1];
+// REMOTION_BPM=140 npm run render -- vertical --no-music : film réglé sur le tempo d'un titre à ajouter dans l'appli
+const envVariables: Record<string, string> = process.env.REMOTION_BPM ? { REMOTION_BPM: process.env.REMOTION_BPM } : {};
 const name = args.find((a) => a.startsWith("--name="))?.split("=")[1];
 const every = Number(args.find((a) => a.startsWith("--every="))?.split("=")[1] ?? 2);
 const at = args.find((a) => a.startsWith("--at="))?.split("=")[1];
@@ -38,7 +40,7 @@ const master = (video: string, audio: string) => {
   const serveUrl = await bundle({ entryPoint: path.join(root, "src/index.ts"), publicDir: path.join(root, "public") });
   for (const format of formats) {
     const inputProps = { format, music: noMusic ? false : (musicFile ?? true) };
-    const composition = await selectComposition({ serveUrl, id: "Recap", inputProps, browserExecutable });
+    const composition = await selectComposition({ serveUrl, id: "Recap", inputProps, browserExecutable, envVariables });
     if (stills) {
       const dir = path.join(root, "out/stills", format);
       fs.mkdirSync(dir, { recursive: true });
@@ -46,14 +48,14 @@ const master = (video: string, audio: string) => {
       for (const s of times) {
         const frame = Math.min(composition.durationInFrames - 1, Math.round(s * TIMELINE.fps));
         const output = path.join(dir, `t${s.toFixed(2).padStart(5, "0")}.png`);
-        await renderStill({ serveUrl, composition, inputProps, frame, output, browserExecutable, scale: 0.5 });
+        await renderStill({ serveUrl, envVariables, composition, inputProps, frame, output, browserExecutable, scale: 0.5 });
         console.log(`${format} ${s}s -> ${path.relative(root, output)}`);
       }
     } else {
       const outputLocation = path.join(root, `out/recap-2026-${format}${name ? `-${name}` : ""}${noMusic ? "-sans-musique" : ""}.mp4`);
       if (audioOnly) {
         const wav = outputLocation.replace(".mp4", ".wav");
-        await renderMedia({ serveUrl, composition, inputProps, codec: "wav", outputLocation: wav, browserExecutable });
+        await renderMedia({ serveUrl, envVariables, composition, inputProps, codec: "wav", outputLocation: wav, browserExecutable });
         master(outputLocation, wav);
         fs.rmSync(wav);
         console.log(`✓ son refait : ${path.relative(root, outputLocation)}`);
@@ -62,6 +64,7 @@ const master = (video: string, audio: string) => {
       let last = -1;
       await renderMedia({
         serveUrl,
+        envVariables,
         composition,
         inputProps,
         codec: "h264",
