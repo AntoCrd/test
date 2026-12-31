@@ -25,13 +25,14 @@ const hits = (): Hit[] => {
 };
 
 /** Musique, vrais sons des vidéos et bruitages. */
-export const Sound: React.FC<{ music: boolean }> = ({ music }) => {
+export const Sound: React.FC<{ music: boolean | string }> = ({ music }) => {
   const { fps, durationInFrames } = useVideoConfig();
+  const src = typeof music === "string" ? music : music ? MUSIC.src : null;
   return (
     <>
-      {music && MUSIC.src && (
+      {src && (
         <Audio
-          src={staticFile(MUSIC.src)}
+          src={staticFile(src)}
           volume={(f) => MUSIC.volume * interpolate(f, [durationInFrames - MUSIC.fadeOut * fps, durationInFrames], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
         />
       )}

@@ -3,6 +3,7 @@
  * npm run render -- vertical    -> un seul format
  * npm run render -- --no-music  -> versions sans musique (bruitages gardés), pour ajouter un son dans l'appli
  * npm run render -- vertical --audio -> refait seulement le son d'une vidéo déjà rendue (images inchangées)
+ * npm run render -- vertical --audio --music=music/x.mp3 -> idem avec une autre musique du même tempo
  * npm run stills                -> une image toutes les 2 s dans out/stills/<format>/
  */
 import { bundle } from "@remotion/bundler";
@@ -17,6 +18,7 @@ const args = process.argv.slice(2);
 const stills = args.includes("--stills");
 const noMusic = args.includes("--no-music");
 const audioOnly = args.includes("--audio");
+const musicFile = args.find((a) => a.startsWith("--music="))?.split("=")[1];
 const every = Number(args.find((a) => a.startsWith("--every="))?.split("=")[1] ?? 2);
 const at = args.find((a) => a.startsWith("--at="))?.split("=")[1];
 const formats = (["vertical", "horizontal"] as const).filter((f) => args.includes(f) || !args.some((a) => a === "vertical" || a === "horizontal"));
@@ -25,7 +27,7 @@ const browserExecutable = [process.env.REMOTION_BROWSER, "/opt/pw-browsers/chrom
 (async () => {
   const serveUrl = await bundle({ entryPoint: path.join(root, "src/index.ts"), publicDir: path.join(root, "public") });
   for (const format of formats) {
-    const inputProps = { format, music: !noMusic };
+    const inputProps = { format, music: noMusic ? false : (musicFile ?? true) };
     const composition = await selectComposition({ serveUrl, id: "Recap", inputProps, browserExecutable });
     if (stills) {
       const dir = path.join(root, "out/stills", format);

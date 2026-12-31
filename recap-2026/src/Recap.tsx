@@ -8,7 +8,7 @@ import { Ending } from "./scenes/Ending";
 import { Opening } from "./scenes/Opening";
 import { StoryInRing } from "./scenes/Story";
 
-export type RecapProps = { format: Format; music?: boolean };
+export type RecapProps = { format: Format; music?: boolean | string };
 
 export const Recap: React.FC<RecapProps> = ({ format, music = true }) => {
   const frame = useCurrentFrame();
