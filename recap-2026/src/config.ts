@@ -59,7 +59,7 @@ export const STORY: Step[] = [
 
   // 3. L'été, ça monte (21 à 27,5 s, la musique se suspend à 25,5 s)
   { id: "a057", beats: 2, c: [0.55, 0.5] },
-  { id: "a055", beats: 1, c: [0.43, 0.5] },
+  { id: "a056", beats: 1, c: [0.5, 0.47] },
   { id: "v065", beats: 2, c: [0.5, 0.5], speed: 1.5 },
   { id: "v068", beats: 2, c: [0.5, 0.5], speed: 1.5 },
   { id: "v016", beats: 2, c: [0.5, 0.5] },
@@ -89,9 +89,9 @@ export const STORY: Step[] = [
   { id: "v126", beats: 2, c: [0.5, 0.5], speed: 1.6 },
   { id: "v130", beats: 1, c: [0.5, 0.5] },
   { id: "m25", beats: 1, c: [0.45, 0.5] },
+  { id: "b2199", beats: 2, c: [0.6, 0.5] },
   { id: "a133", beats: 2, c: [0.5, 0.5] },
-  { id: "a136", beats: 2, c: [0.6, 0.5] },
-  { id: "a132", beats: 4, c: [0.6, 0.5] },
+  { id: "b2242", beats: 4, c: [0.62, 0.5] },
 ];
 
 // ------------------------------------------------------------
