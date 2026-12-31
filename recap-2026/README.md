@@ -1,15 +1,15 @@
 # Récap 2026 (Remotion)
 
-Un petit film de 60 s sur une année, à 60 fps en H.264, en deux formats issus d'une seule composition (`Recap`, paramétrée par `format`) :
+Un petit film de 44 s sur une année, à 60 fps en H.264, pensé pour le vertical. La composition (`Recap`) est paramétrée par `format` et sait aussi sortir un horizontal :
 
 - `out/recap-2026-vertical.mp4` : 1080×1920 (Reels, TikTok, Stories)
 - `out/recap-2026-horizontal.mp4` : 1920×1080 (YouTube, LinkedIn)
 
 Le fil rouge est le calendrier iOS, seul texte de la vidéo :
 
-1. il défile de janvier au 31 décembre, et le 31 s'ouvre sur un prologue ;
-2. l'année se rembobine, puis se revit dans l'ordre, par chapitres. Entre deux chapitres, la photo se range dans son jour, le calendrier défile, on plonge dans un autre jour ;
-3. on revient au lieu du prologue, et la dernière image se referme sur le 31 décembre ;
+1. il défile de janvier au 31 décembre, et le 31 s'ouvre sur l'année ;
+2. les photos et vidéos s'enchaînent dans l'ordre des dates, en coupes franches sur la musique, sans zoom ni effet ;
+3. la dernière image se referme sur le 31 décembre ;
 4. l'année 2026, remplie de photos, devient 2027, vide.
 
 ## Installation
@@ -27,11 +27,11 @@ npm install
 | `npm run check-photos` | Vérifie que chaque image existe et qu'elle est assez grande |
 | `npm run stills` | Une image toutes les 2 s, dans les deux formats, dans `out/stills/` |
 | `npm run stills -- vertical --at=3.5,16.8` | Un format, à des instants précis |
-| `npm run render` | Rend les deux MP4 dans `out/` |
-| `npm run render -- vertical` | Rend un seul format |
+| `npm run render -- vertical` | Rend le vertical dans `out/` |
+| `npm run render` | Rend les deux formats, l'un après l'autre |
 | `npm run render -- --no-music` | Sans musique (`out/*-sans-musique.mp4`), pour ajouter un son dans l'appli |
 
-Après une modification : `npm run check-photos`, `npm run stills`, regarder les images, puis `npm run render`.
+Après une modification : `npm run check-photos`, `npm run stills`, regarder les images, puis `npm run render -- vertical`.
 
 ## Les images ne sont pas dans le dépôt
 
@@ -39,7 +39,6 @@ Le dépôt est public : `public/media/` (photos, vidéos, vignettes, sons réels
 
 ```
 public/media/photos/<id>.jpg     photos (3000 px maximum)
-public/media/depth/<id>.png      profondeur des photos (blanc = proche), pour la caméra 3D
 public/media/videos/<id>.mp4     extraits courts, H.264, sans son
 public/media/thumbs/MM-JJ.jpg    vignettes du calendrier (240×320), une par jour
 public/media/amb/<id>.wav        vrais sons de certaines vidéos
@@ -53,20 +52,15 @@ public/media/amb/<id>.wav        vrais sons de certaines vidéos
 Une liste de plans, dans l'ordre. Un plan :
 
 ```ts
-{ id: "a004", beats: 3, c: [0.5, 0.5], ch: [0.5, 0.6], move: "in" }
+{ id: "a004", beats: 2, c: [0.5, 0.5], ch: [0.5, 0.6] }
 ```
 
 - `id` : l'image, telle que dans `MEDIA` ;
 - `beats` : la durée. 1 beat = 0,5 s ;
-- `c` : le point à garder au centre en vertical (0 à 1, de gauche à droite et de haut en bas) ; `ch` : pareil en horizontal ;
-- `to` : la caméra glisse de `c` à `to`, pour une photo large en vertical ;
-- `move` : `in` (la caméra avance), `out` (recule), `left` / `right` (glisse), `punch` (se pose sur le beat), `rush` (fonce), `still` (fixe) ;
-- `depth` : force du relief (1 = normal, 0 = photo à plat). À baisser si une photo se déforme ;
-- `aim` : point visé par la caméra, si ce n'est pas le centre du cadre ;
-- `screen` : la photo montre un écran, le plan suivant y est projeté et la caméra entre dedans ;
+- `c` : le point à garder au centre en vertical (0 à 1, de gauche à droite et de haut en bas) ; `ch` : pareil en horizontal (sinon `c`). À régler avant de rendre l'horizontal ;
 - `speed` : vitesse d'une vidéo.
 
-Un passage par le calendrier : `{ from: "05-14", to: "05-23", beats: 3 }` (mois-jour).
+En option, un passage par le calendrier entre deux plans (la photo se range dans son jour, on plonge dans un autre) : `{ from: "05-14", to: "05-23", beats: 3 }` (mois-jour).
 
 **Changer une photo** : remplace le fichier dans `public/media/photos/` en gardant son nom. Si ses dimensions changent, mets-les à jour dans `src/media.generated.ts`, puis ajuste `c` et `ch`. Pense aussi à la vignette du jour.
 
@@ -75,13 +69,8 @@ Un passage par le calendrier : `{ from: "05-14", to: "05-23", beats: 3 }` (mois-
 **Ajouter une vidéo** : convertis d'abord un extrait un peu plus long que le plan, par exemple
 `ffmpeg -ss 5 -t 3 -i IMG_1234.MOV -an -vf "scale=1080:-2,fps=60" -c:v libx264 -crf 18 -pix_fmt yuv420p public/media/videos/x.mp4`
 
-**Après un changement de photo**, recalcule sa profondeur : voir `scripts/depth.py`.
-
-### Les bandes cinéma : `LETTERBOX`
-Hauteur des bandes noires, par format (0 = plein écran). Elles s'ouvrent au début du plan `openAt` et reviennent au plan `closeAt`.
-
 ### Les timings : `TIMELINE`
-Le début (`open`) est à 3 s. La fin se calcule toute seule à partir de la durée de `STORY`. La musique, elle, est composée pour ce découpage précis : si tu changes la durée totale d'un chapitre, garde le même nombre de beats, ou adapte `music_film` dans `scripts/demo-audio.py`.
+Le début (`open`) est à 3 s. La fin se calcule toute seule à partir de la durée de `STORY`. La musique, elle, est composée pour ce découpage précis : si tu changes la durée totale d'une partie de `STORY`, garde le même nombre de beats, ou adapte `music_film` dans `scripts/demo-audio.py`.
 
 ### Les textes : `CALENDAR`
 Année, noms des mois, jours de la semaine. La fin affiche l'année suivante.

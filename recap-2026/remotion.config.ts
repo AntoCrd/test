@@ -9,4 +9,3 @@ if (process.env.REMOTION_BROWSER ?? "/opt/pw-browsers/chromium_headless_shell") 
 }
 Config.setVideoImageFormat("jpeg");
 Config.setJpegQuality(95);
-Config.setChromiumOpenGlRenderer("angle"); // caméra 3D dans les photos

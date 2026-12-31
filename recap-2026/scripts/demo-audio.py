@@ -1394,11 +1394,11 @@ def music_cine():
     return np.tanh(mix * 1.1)
 
 
-# ---------------------------------------------------------------- musique du film (60 s)
-# 120 BPM, la mineur. Un seul thème de piano, qui revient : seul pour le prologue, discret en hiver,
-# porté par la batterie au printemps, en grand au drop, puis seul à nouveau à la fin.
+# ---------------------------------------------------------------- musique du film (44 s)
+# 120 BPM, la mineur. Un seul thème, qui revient : au piano dès le début avec une batterie qui s'installe vite,
+# en grands accords pour les courses, en grand au drop, puis au piano seul sur la dernière image.
 # Les repères suivent STORY dans src/config.ts.
-FILM_END = 60.0
+FILM_END = 44.0
 THEME = [  # (temps en secondes, note, durée), 4 mesures Am - F - C - G
     (0.0, 76, 1.2), (1.0, 72, 0.7), (1.5, 74, 0.7),
     (2.0, 72, 1.7), (3.5, 69, 0.7),
@@ -1491,154 +1491,116 @@ def music_film():
         add(ost, stereo(osc_pulse(notes[1], S * 0.9, 300 + 1900 * ((tb - 1.0) / 2.0) ** 2, 0.6), 0), tb)
     swell_to(3.0, 1.6, notes, 0.8)
 
-    # 3 - 7 : prologue. Piano seul, nappe, un battement de cœur
-    add(drums, hit(0.75), 3.0)
-    theme(3.0, 4.0, 1.15)
-    for b, bl, notes, root, i, f in bars(3.0, 7.0):
-        add(wide, pad(notes[1:], bl + 0.3, 900, 1.1), b)
-        add(low, sub(lowroot(root), bl, 0.4), b)
-        k_at(b, 0.7, True)
-        k_at(b + 0.25, 0.45, True)
+    # 3 - 9 : le début d'année. Le thème au piano, la batterie s'installe en quelques mesures
+    add(drums, hit(0.9), 3.0)
+    theme(3.0, 6.0, 1.0)
+    for b, bl, notes, root, i, f in bars(3.0, 9.0):
+        ostinato(b, notes, bl, 900 + 2200 * f, 0.7 + 0.25 * f)
+        add(wide, pad(notes[1:], bl, 1100 + 600 * f, 0.95), b)
+        if i == 0:
+            add(low, sub(lowroot(root), bl, 0.5), b)
+            for q in range(4):
+                k_at(b + q * BEAT, 0.85, True)
+                add(drums, stereo(hat(False, 0.4), 0.2), b + q * BEAT + 2 * S)
+        else:
+            for st in (0, 6, 8, 14):
+                add(low, sub(lowroot(root), S * (6 if st in (0, 8) else 2) * 0.95, 0.85), b + st * S)
+            groove(b, bl, [0, 6, 8, 11] if i == 1 else [0, 6, 8, 10, 11], hats=0.8, ghosts=i == 2, toms=i == 2)
+    riser(9.0, 1.6, 0.5)
+    swell_to(9.0, 1.2, C_CHORDS[0][0], 0.8)
 
-    # 7 - 9 : on rembobine (le prologue à l'envers, deux fois plus vite)
-    src = keys[secs(3.0) : secs(7.0)] + wide[secs(3.0) : secs(7.0)] * 0.8
-    rew = src[::-1][::2] * np.linspace(0.6, 1.3, len(src[::2]))[:, None]
-    add(fx, reverb(rew, 0.25) * 1.5, 7.0)
-    ticks(7.1, 9.0, 0.25, 0.0625, 0.8)
-    riser(9.0, 1.4, 0.45)
-    swell_to(9.0, 1.2, C_CHORDS[0][0], 0.7)
-
-    # 9 - 17 : l'hiver. Le thème, une pulsation douce, la batterie arrive petit à petit
-    add(drums, hit(0.7), 9.0)
-    theme(9.0, 8.0, 0.95)
-    for b, bl, notes, root, i, f in bars(9.0, 17.0):
-        ostinato(b, notes, bl, 700 + 1700 * f, 0.6 + 0.2 * f)
-        add(wide, pad(notes[1:], bl, 1000 + 500 * f, 0.9), b)
-        add(low, sub(lowroot(root), bl, 0.45), b)
-        for q in range(4):
-            k_at(b + q * BEAT, 0.8, True)
-            if i >= 1:
-                add(drums, stereo(hat(False, 0.35 + 0.15 * f), 0.2), b + q * BEAT + 2 * S)
-        if i >= 2:
-            for q in (1, 3):
-                add(drums, reverb(clap(0.45), 0.4), b + q * BEAT)
-    riser(17.0, 1.5, 0.4)
-
-    # 17 - 23 : le printemps. La batterie entre
-    add(drums, hit(0.9), 17.0)
-    theme(17.0, 6.0, 0.9, "pluck")
-    for b, bl, notes, root, i, f in bars(17.0, 23.0):
-        ostinato(b, notes, bl, 1700 + 1800 * f, 0.9)
-        add(wide, pad(notes[1:], bl, 1500, 0.9), b)
-        for st in (0, 6, 8, 14):
-            add(low, sub(lowroot(root), S * (6 if st in (0, 8) else 2) * 0.95, 0.85), b + st * S)
-        groove(b, bl, [0, 6, 8, 11] if i < 2 else [0, 6, 8, 10, 11], hats=0.8, ghosts=i == 2, toms=i == 2)
-
-    # 23 - 24.5 : calendrier. Tout s'efface, ça remonte
-    notes, root = C_CHORDS[3]
-    ostinato(23.0, notes, 1.5, 700, 0.6)
-    add(wide, pad(notes[1:], 1.6, 900, 0.9), 23.0)
-    ticks(23.1, 24.5, 0.25, 0.125, 0.9)
-    riser(24.5, 1.4, 0.55)
-    swell_to(24.5, 1.2, C_CHORDS[0][0], 0.8)
-
-    # 24.5 - 28 : le plus serré
-    add(drums, hit(1.1), 24.5)
-    add(drums, crash() * 0.8, 24.5)
-    for b, bl, notes, root, i, f in bars(24.5, 28.0):
+    # 9 - 13 : les courses, le plus serré
+    add(drums, hit(1.1), 9.0)
+    add(drums, crash() * 0.8, 9.0)
+    for b, bl, notes, root, i, f in bars(9.0, 13.0):
         ostinato(b, notes, bl, 3200 + 1500 * f, 1.0)
         ostinato(b, notes, bl, 1800, 0.45, -12)
         add(wide, pad(notes[1:], bl, 2200, 1.0), b)
         for st in (0, 3, 6, 8, 11, 14):
-            if st * S < bl:
-                add(low, sub(lowroot(root), S * 2 * 0.95, 0.9), b + st * S)
-        groove(b, bl, [0, 3, 6, 8, 10, 14], hats=1.0, ghosts=True, toms=i == 0)
+            add(low, sub(lowroot(root), S * 2 * 0.95, 0.9), b + st * S)
+        groove(b, bl, [0, 3, 6, 8, 10, 14], hats=1.0, ghosts=True)
     for j in range(8):  # roulement juste avant les grands accords
-        add(drums, snare(0.35 + 0.07 * j), 27.5 + j * S / 2)
+        add(drums, snare(0.35 + 0.07 * j), 12.5 + j * S / 2)
 
-    # 28 - 31 : le sommet du chapitre. Grands accords, demi-temps
-    add(drums, hit(1.2), 28.0)
-    add(drums, crash(), 28.0)
-    theme(28.0, 3.0, 1.0, "lead")
-    for b, bl, notes, root, i, f in bars(28.0, 31.0):
-        add(wide, supersaw([n + 12 for n in notes[1:]] + notes[1:], bl, 4500, 0.95), b)
-        ostinato(b, notes, bl, 3000, 0.7)
-        add(low, sub(lowroot(root), bl, 0.7), b)
-        groove(b, bl, [0, 10], claps=(8,), hats=0.6)
+    # 13 - 17 : la ligne d'arrivée. Grands accords
+    add(drums, hit(1.2), 13.0)
+    add(drums, crash(), 13.0)
+    theme(13.0, 4.0, 1.0, "lead", 0, 4.0)
+    for b, bl, notes, root, i, f in bars(13.0, 17.0, 2):
+        add(wide, supersaw([n + 12 for n in notes[1:]] + notes[1:], bl, 4800, 0.95), b)
+        ostinato(b, notes, bl, 3200, 0.75)
+        for st in (0, 6, 8, 14):
+            add(low, sub(lowroot(root), S * (6 if st in (0, 8) else 2) * 0.95, 0.85), b + st * S)
+        groove(b, bl, [0, 6, 10], hats=0.8, open_hats=i == 1)
 
-    # 31 - 32.5 : calendrier
-    notes, root = C_CHORDS[3]
-    add(wide, pad(notes[1:], 1.6, 1100, 1.0), 31.0)
-    ticks(31.1, 32.5, 0.25, 0.125, 0.8)
-    riser(32.5, 1.2, 0.35)
-
-    # 32.5 - 39 : l'été. On respire, puis ça remonte
-    theme(32.5, 6.5, 1.1)
-    for b, bl, notes, root, i, f in bars(32.5, 39.0):
-        add(wide, pad(notes[1:], bl + 0.3, 1200 + 900 * f, 1.1), b)
-        ostinato(b, notes, bl, 700 + 2600 * f, 0.45 + 0.4 * f)
+    # 17 - 21 : l'été. On respire, puis ça remonte
+    add(drums, hit(0.7), 17.0)
+    theme(17.0, 4.0, 1.1)
+    for b, bl, notes, root, i, f in bars(17.0, 21.0):
+        add(wide, pad(notes[1:], bl + 0.3, 1200 + 1200 * f, 1.1), b)
+        ostinato(b, notes, bl, 900 + 3200 * f, 0.55 + 0.4 * f)
         add(low, sub(lowroot(root), bl, 0.5), b)
-        for q in range(int(round(bl / BEAT))):
-            k_at(b + q * BEAT, 0.8, True)
-            add(drums, stereo(hat(False, 0.3 + 0.25 * f), 0.2), b + q * BEAT + 2 * S)
+        for q in range(4):
+            k_at(b + q * BEAT, 0.85, True)
+            add(drums, stereo(hat(False, 0.35 + 0.25 * f), 0.2), b + q * BEAT + 2 * S)
             if i >= 1 and q % 2 == 1:
-                add(drums, reverb(clap(0.55), 0.4), b + q * BEAT)
-    # 39 - 41 : on suspend tout. Presque rien : le vrai son de la vidéo, une nappe, deux battements, puis le vide
-    notes, root = C_CHORDS[3]
-    add(wide, filt(pad(notes[1:] + [notes[3] + 12], 1.8, 5000, 1.2), "highpass", 350), 39.0)
-    for tb in (39.0, 39.25, 40.0, 40.25):
-        k_at(tb, 0.75, True)
-    riser(40.85, 1.7, 0.5)
-    swell_to(40.85, 1.5, C_CHORDS[0][0], 0.9)
+                add(drums, reverb(clap(0.6), 0.4), b + q * BEAT)
 
-    # 41 - 47 : le drop. Le thème en grand
-    add(drums, hit(1.35), 41.0)
-    add(drums, crash(), 41.0)
-    theme(41.0, 6.0, 1.25, "lead")
-    theme(41.0, 6.0, 0.8, "pluck", 12)
-    for b, bl, notes, root, i, f in bars(41.0, 47.0):
+    # 21 - 23 : on suspend tout. Presque rien : le vrai son du vol, une nappe, deux battements, puis le vide
+    notes, root = C_CHORDS[3]
+    add(wide, filt(pad(notes[1:] + [notes[3] + 12], 1.8, 5000, 1.2), "highpass", 350), 21.0)
+    for tb in (21.0, 21.25, 22.0, 22.25):
+        k_at(tb, 0.75, True)
+    riser(22.85, 1.7, 0.5)
+    swell_to(22.85, 1.5, C_CHORDS[0][0], 0.9)
+
+    # 23 - 33 : le drop. Le thème en grand
+    add(drums, hit(1.35), 23.0)
+    add(drums, crash(), 23.0)
+    theme(23.0, 8.0, 1.25, "lead")
+    theme(23.0, 8.0, 0.8, "pluck", 12)
+    theme(31.0, 2.0, 1.25, "lead")
+    theme(31.0, 2.0, 0.8, "pluck", 12)
+    add(drums, crash() * 0.8, 27.0)
+    add(drums, crash() * 0.8, 31.0)
+    for b, bl, notes, root, i, f in bars(23.0, 33.0):
         ostinato(b, notes, bl, 5500, 0.95)
         ostinato(b, notes, bl, 2500, 0.4, 12)
         add(wide, supersaw([n + 12 for n in notes[1:]] + notes[1:], bl, 7000, 1.1), b)
         for st in (0, 6, 8, 14):
             add(low, sub(lowroot(root), S * (6 if st in (0, 8) else 2) * 0.95, 0.95), b + st * S)
-        groove(b, bl, [0, 4, 8, 10, 12, 14], hats=1.0, ghosts=True, open_hats=True, shake=True, toms=i == 2)
+        groove(b, bl, [0, 4, 8, 12, 14] if i % 2 else [0, 4, 8, 10, 12, 14], hats=1.0, ghosts=True, open_hats=True, shake=True, toms=i in (1, 4))
 
-    # 47 - 48.5 : calendrier
-    notes, root = C_CHORDS[3]
-    add(wide, pad(notes[1:], 1.7, 1000, 1.1), 47.0)
-    add(fx, downlifter(1.4) * 0.6, 47.0)
-    ticks(47.2, 48.5, 0.25, 0.125, 0.8)
-
-    # 48.5 - 52.5 : l'automne. Groove léger
-    theme(48.5, 4.0, 0.85, "piano")
-    for b, bl, notes, root, i, f in bars(48.5, 52.5):
-        ostinato(b, notes, bl, 1700, 0.7)
-        add(wide, pad(notes[1:], bl, 1300, 0.95), b)
+    # 33 - 37 : la fin d'année. Le groove s'allège
+    add(drums, hit(0.8), 33.0)
+    theme(33.0, 4.0, 0.9, "piano", 0, 2.0)
+    for b, bl, notes, root, i, f in bars(33.0, 37.0, 1):
+        ostinato(b, notes, bl, 2000 - 600 * f, 0.75)
+        add(wide, pad(notes[1:], bl, 1500, 1.0), b)
         for st in (0, 6, 8):
             add(low, sub(lowroot(root), S * (6 if st in (0, 8) else 2) * 0.95, 0.75), b + st * S)
-        groove(b, bl, [0, 6, 10] if i == 0 else [0, 6, 8, 11], hats=0.65)
+        groove(b, bl, [0, 6, 8, 11] if i == 0 else [0, 6, 10], hats=0.7)
 
-    # 52.5 - 57 : retour au prologue. Le piano seul, puis le tic-tac jusqu'à minuit
-    theme(52.5, 4.0, 1.15, "piano", 0, 4.0)
-    for b, bl, notes, root, i, f in bars(52.5, 56.5, 2):
+    # 37 - 41 : la dernière image. Le piano seul, puis le tic-tac jusqu'à minuit
+    theme(37.0, 4.0, 1.15, "piano", 0, 6.0)
+    for b, bl, notes, root, i, f in bars(37.0, 41.0, 3):
         add(wide, pad(notes[1:], bl + 0.6, 1000, 1.1), b)
         add(low, sub(lowroot(root), bl, 0.4), b)
         k_at(b, 0.65, True)
         k_at(b + 0.25, 0.4, True)
-    ticks(55.0, 57.0, 0.5, 0.125, 1.0)
-    riser(57.0, 1.3, 0.5)
-    swell_to(57.0, 1.3, C_CHORDS[0][0], 0.95)
+    ticks(39.0, 41.0, 0.5, 0.125, 1.0)
+    riser(41.0, 1.3, 0.5)
+    swell_to(41.0, 1.3, C_CHORDS[0][0], 0.95)
 
-    # 57 : 2027. Impact, grand accord majeur (fa), qui s'éteint
+    # 41 : 2027. Impact, grand accord majeur (fa), qui s'éteint
     notes, root = C_CHORDS[1]
-    add(drums, hit(1.25), 57.0)
-    add(drums, crash() * 0.9, 57.0)
-    k_at(57.0, 1.1)
+    add(drums, hit(1.25), 41.0)
+    add(drums, crash() * 0.9, 41.0)
+    k_at(41.0, 1.1)
     f = np.clip(1 - (tl(3.0) - 0.9) / 1.9, 0, 1)
-    add(wide, supersaw([n + 12 for n in notes[1:]] + notes[1:], 3.0, 4500, 1.0) * (f**1.4)[:, None], 57.0)
-    add(low, sub(lowroot(root), 3.0, 0.8) * f, 57.0)
-    for tb, m in ((57.0, 76), (57.5, 72), (58.0, 81)):
+    add(wide, supersaw([n + 12 for n in notes[1:]] + notes[1:], 3.0, 4500, 1.0) * (f**1.4)[:, None], 41.0)
+    add(low, sub(lowroot(root), 3.0, 0.8) * f, 41.0)
+    for tb, m in ((41.0, 76), (41.5, 72), (42.0, 81)):
         add(keys, stereo(piano([m, m - 12], 2.0, 2.4, 3500), 0.05), tb)
 
     duck = np.ones(N)
@@ -1651,13 +1613,13 @@ def music_film():
     ost = echo(ost, 0.375, 0.25, 2, 4000) * (0.8 + 0.2 * duck)[:, None]
     keys = echo(keys, 0.375, 0.28, 3, 3000)
     mix = filt(drums, "highpass", 32) * 0.72 + low * 0.5 + reverb(ost, 0.2) * 1.45 + reverb(wide, 0.35) * 1.7 + reverb(keys, 0.45) * 2.6 + fx * 1.0
-    # nuances : le prologue et les passages calmes restent en dessous, le drop au-dessus
-    dyn = np.interp(tt, [0, 3, 6.9, 7, 9, 16.9, 17, 22.9, 23, 24.4, 24.5, 30.9, 31, 32.5, 36, 39, 40.8, 41, 46.9, 47, 48.4, 48.5, 52.4, 52.6, 56.9, 57, 60],
-                    [.7, .7, .7, .85, .72, .85, .9, .95, 1.9, 1.7, 1, 1, 2.0, .8, .9, .95, 1.1, 1.12, 1.12, 1.9, 1.7, .9, .85, .75, .9, .95, .9])
+    # nuances : les passages calmes restent en dessous, le drop au-dessus
+    dyn = np.interp(tt, [0, 3, 5, 8.9, 9, 12.9, 13, 16.9, 17, 19, 20.9, 21, 22.8, 23, 32.9, 33, 36.9, 37, 40.9, 41, 44],
+                    [.7, .82, .9, .97, 1, 1, 1.02, 1.02, .82, .9, .98, .98, 1.1, 1.12, 1.12, .92, .88, .78, .9, .95, .9])
     mix = mix * dyn[:, None]
     # le vide juste avant le drop
     g = np.ones(N)
-    a, b = secs(40.85), secs(41.0)
+    a, b = secs(22.85), secs(23.0)
     g[a:b] = np.linspace(1, 0.02, b - a) ** 2
     return np.tanh(mix * g[:, None] * 0.8)
 
