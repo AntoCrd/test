@@ -1,5 +1,5 @@
 import { BEATS } from "../beats.generated";
-import { CUTS, SEQUENCE, TIMELINE, Transition, TRANSITIONS } from "../config";
+import { CUTS, SEQUENCE, STYLE, STYLES, TIMELINE, Transition, TRANSITIONS } from "../config";
 
 const snap = (times: number[], keepFirst: boolean, maxShift: (i: number) => number) => {
   if (!CUTS.snapToBeats || BEATS.beats.length === 0) return times;
@@ -24,7 +24,8 @@ const snap = (times: number[], keepFirst: boolean, maxShift: (i: number) => numb
 const n = SEQUENCE.length;
 const weights = SEQUENCE.map((_, i) => {
   const x = n > 1 ? i / (n - 1) : 0;
-  return TRANSITIONS.firstShot + (TRANSITIONS.lastShot - TRANSITIONS.firstShot) * Math.pow(x, 0.9);
+  const st = STYLES[STYLE];
+  return st.firstShot + (st.lastShot - st.firstShot) * Math.pow(x, STYLE === "montee" ? 1.6 : 0.9);
 });
 const total = weights.reduce((a, b) => a + b, 0);
 const span = TIMELINE.wall - TIMELINE.open;
@@ -38,6 +39,13 @@ export const shotEnd = (k: number) => SEQ_CUTS[k + 1] ?? TIMELINE.wall;
 
 /** Transition d'entrée de chaque plan, choisie selon sa durée. */
 export const SEQ_TRANSITIONS: Transition[] = (() => {
+  if (STYLE === "punchy") return SEQ_CUTS.map((_, k) => (k % 4 === 3 ? "zoom" : "cut"));
+  if (STYLE === "fluide") return SEQ_CUTS.map((_, k) => (k % 3 === 2 ? "zoom" : "push"));
+  if (STYLE === "montee")
+    return SEQ_CUTS.map((s, k) => {
+      const d = shotEnd(k) - s;
+      return d >= 0.6 ? (k % 3 === 2 ? "zoom" : "push") : d >= 0.4 ? "zoom" : "cut";
+    });
   const c = { slow: 0, medium: 0, fast: 0 };
   return SEQ_CUTS.map((s, k) => {
     const d = shotEnd(k) - s;

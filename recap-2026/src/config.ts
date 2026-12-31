@@ -87,7 +87,7 @@ export const FINAL_PHOTO: PhotoId = "m25";
 //    whip   : glissé rapide horizontal               whipV : glissé rapide vertical
 //    strips : la suivante tombe en bandes            cut   : coupe sèche avec petit zoom
 // ------------------------------------------------------------
-export type Transition = "zoom" | "flash" | "mask" | "slide" | "blur" | "whip" | "whipV" | "strips" | "cut";
+export type Transition = "zoom" | "push" | "flash" | "mask" | "slide" | "blur" | "whip" | "whipV" | "strips" | "cut";
 export const TRANSITIONS = {
   /** Plans longs (plus de 0,7 s). */
   slow: ["zoom", "flash", "blur", "whip"] as Transition[],
@@ -130,15 +130,34 @@ export const MUSIC = {
 //  (tics du calendrier, ouverture, montée vers le drop, fermeture, 2027…).
 //  Fichiers dans public/sfx/. volume 0 = aucun bruitage.
 // ------------------------------------------------------------
+/** Style du montage des photos :
+ *  - "punchy" : coupes franches sur le beat dès le début, petit zoom qui claque
+ *  - "fluide" : la caméra glisse d'une image à l'autre, plans un peu plus longs
+ *  - "montee" : commence fluide, puis accélère jusqu'à des coupes sèches avant le drop
+ *  - "film"   : transitions variées (zoom, flash chaud, fondu flou, whip) */
+export const STYLE = "montee" as "punchy" | "fluide" | "montee" | "film";
+
+export const STYLES = {
+  punchy: { firstShot: 1.0, lastShot: 0.8 },
+  fluide: { firstShot: 1.25, lastShot: 0.75 },
+  montee: { firstShot: 1.7, lastShot: 0.3 },
+  film: { firstShot: 1.15, lastShot: 0.24 },
+};
+
 /** Look « film » sur la partie photos : grain, vignettage, bandes cinéma (en horizontal),
  *  vidéos au ralenti. Mets grain à 0 ou bars à false pour les enlever. */
 export const FILM = {
-  grain: 0.09,
-  vignette: 0.45,
+  /** true = images étalonnées (public/photos, public/videos, voir scripts/grade-media.sh) ;
+   *  false = couleurs d'origine (public/media-src). */
+  grade: false,
+  /** Flashs de lumière chaude et secousses de caméra. */
+  effects: false,
+  grain: 0,
+  vignette: 0,
   /** Bandes noires 2.39:1 en horizontal (en vertical elles tomberaient sous l'interface Instagram). */
-  bars: true,
+  bars: false,
   /** Vitesse des vidéos (1 = normal, 0.6 = ralenti). */
-  videoSpeed: 0.6,
+  videoSpeed: 1,
 };
 
 export const SFX = {

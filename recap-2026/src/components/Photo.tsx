@@ -9,7 +9,8 @@ export const isVideo = (id: PhotoId) => !!defOf(id).src?.endsWith(".mp4");
 /** URL de la photo (ou de la vidéo), ou du visuel de remplacement si elle manque. */
 export const photoUrl = (id: PhotoId) => {
   const def = defOf(id);
-  return def.src ? staticFile(def.src) : staticFile(`placeholders/${id}.jpg`);
+  if (!def.src) return staticFile(`placeholders/${id}.jpg`);
+  return staticFile(FILM.grade ? def.src : `media-src/${def.src}`);
 };
 
 export const focalOf = (id: PhotoId) => {

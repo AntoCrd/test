@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, Easing } from "remotion";
-import { COLORS, PhotoId, SEQUENCE, TIMELINE, Transition } from "../config";
+import { COLORS, FILM, PhotoId, SEQUENCE, STYLE, TIMELINE, Transition } from "../config";
 import type { Layout } from "../layout";
 import { PhotoContent } from "../components/Photo";
 import { clamp01, easeInOut, easeOut, lerp, prog, spr } from "../lib/anim";
@@ -39,10 +39,14 @@ const durationOf = (tr: Transition, shot: number) => {
     case "whip":
     case "whipV":
       return 0.14;
+    case "zoom":
+      return STYLE === "punchy" || STYLE === "montee" ? Math.min(0.22, shot * 0.4) : Math.min(0.55, shot * 0.5);
     case "cut":
       return 0;
     case "flash":
       return Math.min(0.4, shot * 0.45);
+    case "push":
+      return Math.min(0.42, shot * 0.55);
     case "strips":
       return Math.min(0.32, shot * 0.6);
     default:
@@ -71,7 +75,7 @@ export const Reel: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fp
   let body: React.ReactNode;
   if (raw >= 1 || tr === "cut") {
     const punch = tr === "cut" ? 1.1 - 0.1 * spr(t, s, fps, { damping: 30, stiffness: 180 }) : 1;
-    const sh = tr === "cut" ? shake(t - s, k) : { x: 0, y: 0, r: 0 };
+    const sh = tr === "cut" && FILM.effects ? shake(t - s, k) : { x: 0, y: 0, r: 0 };
     body = <AbsoluteFill style={{ transform: `translate(${sh.x}px, ${sh.y}px) rotate(${sh.r}deg) scale(${punch})` }}>{cur}</AbsoluteFill>;
   } else if (tr === "iris") {
     // le rond du 31 décembre s'ouvre sur la première photo
@@ -94,6 +98,22 @@ export const Reel: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fp
         <AbsoluteFill style={{ transform: `scale(${lerp(0.82, 1, p)})`, filter: blur(16 * (1 - p)) }}>{cur}</AbsoluteFill>
         {prev && <AbsoluteFill style={{ transform: `scale(${1 + 0.9 * p})`, filter: blur(22 * p), opacity: 1 - p }}>{prev}</AbsoluteFill>}
       </>
+    );
+  } else if (tr === "push") {
+    // la caméra glisse : les deux images avancent ensemble (gauche, haut, droite, bas à tour de rôle)
+    const p = Easing.bezier(0.7, 0, 0.25, 1)(raw);
+    const v = Math.sin(Math.PI * raw);
+    const dirs = [
+      [-1, 0],
+      [0, -1],
+      [1, 0],
+      [0, 1],
+    ];
+    const [dx, dy] = dirs[k % 4];
+    const mv = (q: number) => `translate(${dx * q * W}px, ${dy * q * H}px)`;
+    body = both(
+      { transform: mv(p), filter: blur(v * 10) },
+      { transform: mv(p - 1), filter: blur(v * 10) },
     );
   } else if (tr === "flash") {
     // surexposition chaude : l'image brûle, on passe à la suivante dans la lumière
