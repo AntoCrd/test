@@ -29,13 +29,14 @@ export type PhotoDef = {
 //  PHOTOS ET VIDÉOS (album iCloud, classées par date)
 //  Une photo : mets le fichier dans public/photos/ ; une vidéo : un extrait court (3 s)
 //  dans public/videos/, il est joué sans son depuis son début.
-//  focal = le point important de l'image, pour le recadrage (x, y de 0 à 1).
+//  focal = où se place le cadre dans l'image (x, y de 0 à 1 : 0 = bord gauche/haut, 1 = bord droit/bas).
+//  En vertical, une photo horizontale ne montre qu'une bande : x choisit laquelle.
 // ------------------------------------------------------------
 export const PHOTOS = {
   m01: { src: "photos/m01.jpg" }, // janv.
-  m02: { src: "photos/m02.jpg" }, // janv.
+  m02: { src: "photos/m02.jpg", focal: { x: 0.68, y: 0.5 } }, // janv.
   m03: { src: "photos/m03.jpg", focal: { x: 0.5, y: 0.45 } }, // févr.
-  m04: { src: "photos/m04.jpg", focal: { x: 0.42, y: 0.62 } }, // févr.
+  m04: { src: "photos/m04.jpg", focal: { x: 0.36, y: 0.62 } }, // févr.
   m05: { src: "videos/m05.mp4" }, // févr. (vidéo)
   m06: { src: "photos/m06.jpg", focal: { x: 0.5, y: 0.6 } }, // févr.
   m07: { src: "photos/m07.jpg" }, // mars
@@ -45,18 +46,18 @@ export const PHOTOS = {
   m11: { src: "photos/m11.jpg", focal: { x: 0.45, y: 0.38 } }, // mai
   m12: { src: "photos/m12.jpg" }, // mai
   m13: { src: "photos/m13.jpg", focal: { x: 0.45, y: 0.5 } }, // mai
-  m14: { src: "photos/m14.jpg", focal: { x: 0.5, y: 0.45 } }, // juin
+  m14: { src: "photos/m14.jpg", focal: { x: 0.45, y: 0.45 } }, // juin
   m15: { src: "photos/m15.jpg", focal: { x: 0.55, y: 0.6 } }, // juin
   m16: { src: "videos/m16.mp4" }, // juil. (vidéo)
-  m17: { src: "photos/m17.jpg", focal: { x: 0.45, y: 0.55 } }, // juil.
+  m17: { src: "photos/m17.jpg", focal: { x: 0.47, y: 0.55 } }, // juil.
   m18: { src: "photos/m18.jpg" }, // juil.
   m19: { src: "videos/m19.mp4" }, // août (vidéo)
-  m20: { src: "photos/m20.jpg", focal: { x: 0.55, y: 0.6 } }, // août
-  m21: { src: "photos/m21.jpg", focal: { x: 0.5, y: 0.45 } }, // nov.
+  m20: { src: "photos/m20.jpg", focal: { x: 0.9, y: 0.6 } }, // août
+  m21: { src: "photos/m21.jpg", focal: { x: 0.3, y: 0.45 } }, // nov.
   m22: { src: "videos/m22.mp4" }, // nov. (vidéo)
   m23: { src: "photos/m23.jpg", focal: { x: 0.5, y: 0.45 } }, // nov.
   m24: { src: "videos/m24.mp4" }, // nov. (vidéo)
-  m25: { src: "photos/m25.jpg", focal: { x: 0.5, y: 0.35 } }, // déc.
+  m25: { src: "photos/m25.jpg", focal: { x: 0.3, y: 0.35 } }, // déc.
 } satisfies Record<string, PhotoDef>;
 
 export type PhotoId = keyof typeof PHOTOS;

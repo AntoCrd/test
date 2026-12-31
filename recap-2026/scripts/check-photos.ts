@@ -12,7 +12,7 @@ import sharp from "sharp";
 import { PHOTOS } from "../src/config";
 
 const root = path.resolve(__dirname, "..");
-const MIN_SIDE = 900; // en dessous, la photo est affichée en plus petit, sur un fond flou
+const MIN_SIDE = 900; // en dessous, la photo est signalée (agrandie, elle sera moins nette)
 const BLUR_THRESHOLD = 45;
 
 (async () => {
@@ -49,7 +49,7 @@ const BLUR_THRESHOLD = 45;
     if (variance < BLUR_THRESHOLD) problems.push(`semble floue (netteté ${variance.toFixed(0)} < ${BLUR_THRESHOLD})`);
     if (problems.length) {
       flagged.push(id);
-      console.warn(`⚠️  ${id} (${def.src}) : ${problems.join(", ")} → affichée en plus petit, sur un fond flou`);
+      console.warn(`⚠️  ${id} (${def.src}) : ${problems.join(", ")} → elle sera un peu moins nette en plein écran`);
     } else {
       console.log(`✓ ${id} (${def.src}) ${w}×${h}, netteté ${variance.toFixed(0)}`);
     }
