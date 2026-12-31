@@ -4,6 +4,7 @@
  * npm run render -- --no-music  -> versions sans musique (bruitages gardés), pour ajouter un son dans l'appli
  * npm run render -- vertical --audio -> refait seulement le son d'une vidéo déjà rendue (images inchangées)
  * npm run render -- vertical --audio --music=music/x.mp3 -> idem avec une autre musique du même tempo
+ * --name=xxx ajoute un suffixe au nom du fichier
  * npm run stills                -> une image toutes les 2 s dans out/stills/<format>/
  */
 import { bundle } from "@remotion/bundler";
@@ -19,10 +20,19 @@ const stills = args.includes("--stills");
 const noMusic = args.includes("--no-music");
 const audioOnly = args.includes("--audio");
 const musicFile = args.find((a) => a.startsWith("--music="))?.split("=")[1];
+const name = args.find((a) => a.startsWith("--name="))?.split("=")[1];
 const every = Number(args.find((a) => a.startsWith("--every="))?.split("=")[1] ?? 2);
 const at = args.find((a) => a.startsWith("--at="))?.split("=")[1];
 const formats = (["vertical", "horizontal"] as const).filter((f) => args.includes(f) || !args.some((a) => a === "vertical" || a === "horizontal"));
 const browserExecutable = [process.env.REMOTION_BROWSER, "/opt/pw-browsers/chromium_headless_shell"].find((p) => p && fs.existsSync(p)) ?? null;
+
+/** Niveau final (environ -14 LUFS) et limiteur, sans toucher aux images. */
+const master = (video: string, audio: string) => {
+  const tmp = video.replace(".mp4", ".tmp.mp4");
+  const af = "volume=2.2dB,alimiter=limit=0.87:level=false:attack=3:release=60";
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", video, "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", af, "-c:a", "aac", "-b:a", "320k", "-movflags", "+faststart", tmp]);
+  fs.renameSync(tmp, video);
+};
 
 (async () => {
   const serveUrl = await bundle({ entryPoint: path.join(root, "src/index.ts"), publicDir: path.join(root, "public") });
@@ -40,13 +50,11 @@ const browserExecutable = [process.env.REMOTION_BROWSER, "/opt/pw-browsers/chrom
         console.log(`${format} ${s}s -> ${path.relative(root, output)}`);
       }
     } else {
-      const outputLocation = path.join(root, `out/recap-2026-${format}${noMusic ? "-sans-musique" : ""}.mp4`);
+      const outputLocation = path.join(root, `out/recap-2026-${format}${name ? `-${name}` : ""}${noMusic ? "-sans-musique" : ""}.mp4`);
       if (audioOnly) {
         const wav = outputLocation.replace(".mp4", ".wav");
-        const tmp = outputLocation.replace(".mp4", ".tmp.mp4");
         await renderMedia({ serveUrl, composition, inputProps, codec: "wav", outputLocation: wav, browserExecutable });
-        execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", outputLocation, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "320k", "-movflags", "+faststart", tmp]);
-        fs.renameSync(tmp, outputLocation);
+        master(outputLocation, wav);
         fs.rmSync(wav);
         console.log(`✓ son refait : ${path.relative(root, outputLocation)}`);
         continue;
@@ -72,6 +80,7 @@ const browserExecutable = [process.env.REMOTION_BROWSER, "/opt/pw-browsers/chrom
           }
         },
       });
+      if (!noMusic) master(outputLocation, outputLocation);
       console.log(`✓ ${path.relative(root, outputLocation)}`);
     }
   }

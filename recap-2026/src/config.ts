@@ -133,7 +133,7 @@ export const MUSIC = {
    *  Autre tempo : changer BPM dans TIMELINE (music/peps.mp3 = 132, music/film.mp3 = 120).
    *  Pour poster avec un son de la bibliothèque Instagram/TikTok : `npm run render -- --no-music`. */
   src: "music/mixkit-forbidden.mp3" as string | null,
-  volume: 1,
+  volume: 0.78, // la marge évite la saturation avec les bruitages ; scripts/render.ts remonte le niveau final
   fadeOut: 1.0,
 };
 
