@@ -6,9 +6,7 @@
     "studio": "remotion studio src/index.ts",
     "stills": "tsx scripts/render.ts --stills",
     "render": "tsx scripts/render.ts",
-    "beats": "tsx scripts/beats.ts",
-    "check-photos": "tsx scripts/check-photos.ts",
-    "placeholders": "tsx scripts/make-placeholders.ts"
+    "check-photos": "tsx scripts/check-photos.ts"
   },
   "keywords": [],
   "author": "",

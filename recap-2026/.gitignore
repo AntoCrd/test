@@ -4,6 +4,7 @@ out/*.png
 __pycache__
 # médias perso (le dépôt est public) et rendus qui les contiennent
 public/photos/
+public/media/
 public/videos/
 out/*.mp4
 public/media-src/

@@ -9,7 +9,6 @@ import { renderMedia, renderStill, selectComposition } from "@remotion/renderer"
 import fs from "fs";
 import path from "path";
 import { TIMELINE } from "../src/config";
-import { NOT_FOR_LARGE } from "../src/photo-report.generated";
 
 const root = path.resolve(__dirname, "..");
 const args = process.argv.slice(2);
@@ -21,9 +20,6 @@ const formats = (["vertical", "horizontal"] as const).filter((f) => args.include
 const browserExecutable = [process.env.REMOTION_BROWSER, "/opt/pw-browsers/chromium_headless_shell"].find((p) => p && fs.existsSync(p)) ?? null;
 
 (async () => {
-  if (NOT_FOR_LARGE.length) {
-    console.warn(`⚠️  Photos petites ou floues (moins nettes en plein écran) : ${NOT_FOR_LARGE.join(", ")}`);
-  }
   const serveUrl = await bundle({ entryPoint: path.join(root, "src/index.ts"), publicDir: path.join(root, "public") });
   for (const format of formats) {
     const inputProps = { format, music: !noMusic };
