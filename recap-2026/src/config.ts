@@ -18,7 +18,7 @@ export type Center = [number, number];
 
 export type Shot = {
   id: MediaId;
-  /** Durée en beats (1 beat = 0,5 s à 120 BPM). */
+  /** Durée en beats (1 beat = 0,45 s à 132 BPM). */
   beats: number;
   c?: Center;
   /** Cadrage en horizontal (sinon `c`). */
@@ -34,7 +34,7 @@ export type Step = Shot | CalendarJump;
 //  L'HISTOIRE
 // ------------------------------------------------------------
 export const STORY: Step[] = [
-  // 1. Le début d'année (3 à 10,5 s)
+  // 1. Le début d'année (3 à 9,8 s)
   { id: "a004", beats: 2, c: [0.5, 0.5] },
   { from: "01-05", to: "03-10", beats: 3 },
   { id: "a022", beats: 2, c: [0.5, 0.45] },
@@ -45,7 +45,7 @@ export const STORY: Step[] = [
   // On passe à une autre semaine
   { from: "05-14", to: "05-23", beats: 3 },
 
-  // 2. Les courses (12 à 19,5 s, les grands accords à 16 s)
+  // 2. Les courses (11,2 à 18 s, les grands accords à 14,8 s)
   { id: "m12", beats: 1, c: [0.5, 0.5] },
   { id: "v043", beats: 3, c: [0.5, 0.5] },
   { id: "a046", beats: 2, c: [0.5, 0.5] },
@@ -57,7 +57,7 @@ export const STORY: Step[] = [
   // Au mois suivant
   { from: "05-31", to: "06-12", beats: 3 },
 
-  // 3. L'été, ça monte (21 à 27,5 s, la musique se suspend à 25,5 s)
+  // 3. L'été, ça monte (19,4 à 25,3 s, la musique se suspend à 23,5 s)
   { id: "a057", beats: 2, c: [0.55, 0.5] },
   { id: "a056", beats: 1, c: [0.5, 0.47] },
   { id: "v065", beats: 2, c: [0.5, 0.5], speed: 1.5 },
@@ -65,7 +65,7 @@ export const STORY: Step[] = [
   { id: "v016", beats: 2, c: [0.5, 0.5] },
   { id: "v080", beats: 4, c: [0.5, 0.5], speed: 1.6 },
 
-  // 4. Le drop (27,5 à 35,5 s)
+  // 4. Le drop (25,3 à 32,5 s)
   { id: "a079", beats: 2, c: [0.5, 0.5] },
   { id: "v081", beats: 2, c: [0.5, 0.5], speed: 1.4 },
   { id: "v084", beats: 1, c: [0.5, 0.5] },
@@ -81,7 +81,7 @@ export const STORY: Step[] = [
   // De la fin de l'été à l'automne
   { from: "08-28", to: "11-14", beats: 3 },
 
-  // 5. La fin d'année (37 à 45,5 s, piano seul à 43,5 s)
+  // 5. La fin d'année (33,9 à 41,6 s, la mélodie passe au piano à 39,8 s)
   { id: "m21", beats: 2, c: [0.5, 0.5] },
   { id: "a118", beats: 1, c: [0.53, 0.5] },
   { id: "v022", beats: 1, c: [0.5, 0.5] },
@@ -107,9 +107,10 @@ export const CALENDAR = {
 // ------------------------------------------------------------
 //  TIMELINE (secondes)
 // ------------------------------------------------------------
-const BEAT = 0.5; // 120 BPM, comme la musique
+const BPM = 132; // celui de la musique (P_BPM dans scripts/demo-audio.py)
+const BEAT = 60 / BPM;
 const OPEN = 3.0; // le calendrier défile jusqu'au 31 décembre, puis s'ouvre sur le premier plan
-const CLOSE = OPEN + STORY.reduce((s, x) => s + x.beats * BEAT, 0) - 0.5;
+const CLOSE = OPEN + STORY.reduce((s, x) => s + x.beats * BEAT, 0) - BEAT;
 
 export const TIMELINE = {
   fps: 60,
@@ -118,8 +119,8 @@ export const TIMELINE = {
   /** Le dernier plan se referme en rond blanc sur le 31 décembre. */
   close: CLOSE,
   /** 2026 (rempli de photos) devient 2027 (vide). */
-  newYear: CLOSE + 2.5,
-  end: CLOSE + 5.5,
+  newYear: CLOSE + 5 * BEAT,
+  end: CLOSE + 5 * BEAT + 3,
 };
 
 // ------------------------------------------------------------
@@ -128,10 +129,10 @@ export const TIMELINE = {
 export const MUSIC = {
   /** Chemin relatif à public/. null = pas de musique.
    *  Deux musiques sont composées pour ce montage (python scripts/demo-audio.py peps | film) :
-   *  "music/peps.mp3" (dansante) et "music/film.mp3" (cinématique).
+   *  "music/peps.mp3" (dansante, 132 BPM) et "music/film.mp3" (cinématique, 120 BPM : mettre BPM = 120 dans TIMELINE).
    *  Pour poster avec un son de la bibliothèque Instagram/TikTok : `npm run render -- --no-music`. */
   src: "music/peps.mp3" as string | null,
-  volume: 0.9,
+  volume: 1,
   fadeOut: 1.0,
 };
 

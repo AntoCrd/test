@@ -1643,9 +1643,11 @@ def music_film():
     return np.tanh(mix * g[:, None] * 0.8)
 
 
-# ---------------------------------------------------------------- musique du film, version dansante (50 s)
-# 120 BPM, do majeur (F - G - Am - C). House moderne : grosse caisse sur chaque temps, basse syncopée, accords
-# coupés qui « pompent », guitare funk, et une mélodie courte qui revient. Mêmes repères que STORY (src/config.ts).
+# ---------------------------------------------------------------- musique du film, version dansante
+# 132 BPM, do majeur (F - G - Am - C). House moderne : grosse caisse sur chaque temps, basse syncopée, accords
+# graves qui « pompent », guitare funk, percussions, et une mélodie courte dans le médium. Mêmes repères que STORY (src/config.ts).
+# Les instants sont écrits comme à 120 BPM (1 temps = 0,5 s, première image à 3 s) ; `real` les place au vrai tempo.
+P_BPM = 132  # identique à BPM dans src/config.ts
 P_CHORDS = [
     ([57, 60, 64, 69], 41),  # Fmaj7
     ([55, 59, 62, 69], 43),  # G9
@@ -1660,6 +1662,7 @@ P_HOOK = [
     [(0, 83, 2.5), (3, 79, 2.5), (6, 76, 4), (10, 79, 1.5), (12, 76, 1.5), (14, 74, 1.5)],
 ]
 P_STABS = [(0, 2.2), (3, 2.2), (6, 1.6), (9, 1.6), (11, 1.6), (14, 1.8)]
+P_STABS_DROP = [(0, 1.6), (2, 0.8), (3, 1.8), (6, 1.6), (8, 0.8), (10, 0.8), (11, 1.8), (14, 1.0), (15, 0.8)]
 
 
 def house_kick(level=1.0):
@@ -1696,7 +1699,7 @@ def strum(notes, dur, muted=False, up=False, level=1.0):
         o = secs(i * 0.005)
         out[o : o + len(s)] += s
     t = np.arange(len(out)) / SR
-    out = filt(filt(out, "highpass", 320), "lowpass", 6500)
+    out = filt(filt(out, "highpass", 170), "lowpass", 3000)
     return np.tanh(out * 0.5) * np.clip((dur - t) / 0.025, 0, 1) * 0.3 * level
 
 
@@ -1725,6 +1728,34 @@ def bounce_bass(m, dur, level=1.0):
     return np.tanh(v * 1.2) * a * 0.45 * level
 
 
+def drive_bass(m, dur, level=1.0):
+    """Basse saturée : une fondamentale solide et un grain dans le bas-médium, audible sur un téléphone."""
+    t = tl(dur)
+    f = mtof(m)
+    grit = np.zeros_like(t)
+    for det in (-0.09, 0.09):
+        for k in range(1, 15):
+            grit += np.sin(2 * np.pi * k * mtof(m + det) * t + k) / k * np.exp(-t * (2 + 1.5 * k))
+    grit = filt(np.tanh(grit * 1.6), "bp", (110, 1300))
+    v = 1.1 * np.sin(2 * np.pi * f * t) + 0.75 * grit
+    a = np.minimum(1, t / 0.004) * np.clip((dur - t) / 0.015, 0, 1)
+    return np.tanh(v * 1.3) * a * 0.45 * level
+
+
+def low_snare():
+    """Caisse claire sourde pour les roulements."""
+    t = tl(0.16)
+    f = 175 * (1 + 0.5 * np.exp(-t * 70))
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 24) * 0.55 + filt(noise(0.16), "bp", (450, 2300)) * np.exp(-t * 32) * 0.4
+
+
+def conga(m, level=1.0):
+    t = tl(0.28)
+    f = mtof(m) * (1 + 0.25 * np.exp(-t * 60))
+    v = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 17) + filt(noise(0.28), "bp", (500, 2200)) * np.exp(-t * 110) * 0.5
+    return np.tanh(v * 1.4) * 0.5 * level
+
+
 def hook_note(m, dur, level=1.0):
     """Son de la mélodie : attaque de cloche, corps en dents de scie larges."""
     t = tl(dur + 0.18)
@@ -1734,10 +1765,10 @@ def hook_note(m, dur, level=1.0):
         ff = mtof(m + det)
         v = np.zeros_like(t)
         for k in range(1, min(14, int(13000 / ff)) + 1):
-            v += np.sin(2 * np.pi * (k * ff * t + rng.random())) / k * np.exp(-t * (1.6 + 1.3 * k))
+            v += np.sin(2 * np.pi * (k * ff * t + rng.random())) / k * np.exp(-t * (1.6 + 1.6 * k))
         out += stereo(v, pan)
-    ring = np.sin(2 * np.pi * f * 2 * t + 1.4 * np.exp(-t * 14) * np.sin(2 * np.pi * f * 6 * t)) * np.exp(-t * 9)
-    out += stereo(ring * 0.7, 0)
+    out += stereo(np.sin(2 * np.pi * f / 2 * t) * np.exp(-t * 2) * 0.7, 0)
+    out = filt(out, "lowpass", 3200)
     a = np.minimum(1, t / 0.003) * np.clip((dur + 0.18 - t) / 0.18, 0, 1)
     return out * a[:, None] * 0.16 * level
 
@@ -1745,12 +1776,19 @@ def hook_note(m, dur, level=1.0):
 def music_peps():
     from scipy.signal import sosfiltfilt
 
-    N = secs(FILM_END)
-    B = {k: np.zeros((N, 2)) for k in ("kick", "perc", "bass", "chords", "guitar", "hook", "piano", "fx")}
+    ratio = 120 / P_BPM
+    real = lambda x: OPEN + (np.asarray(x, float) - OPEN) * ratio
+    N = secs(real(47.5) + 3.0)
+    B = {k: np.zeros((N, 2)) for k in ("kick", "perc", "conga", "bass", "chords", "guitar", "hook", "piano", "fx")}
     S = BEAT / 4
+    L = S * ratio  # durée réelle d'une double croche
     kicks = []
     swing = lambda st: 0.012 if st % 2 else 0.0
     cache = {}
+
+    def put(buf, x, at):
+        if real(at) >= 0:
+            add(buf, x, real(at))
 
     def once(key, make):
         """Un son identique n'est synthétisé qu'une fois."""
@@ -1759,11 +1797,11 @@ def music_peps():
         return cache[key]
 
     def k_at(tb, lvl=1.0):
-        add(B["kick"], once("kick", house_kick) * lvl, tb)
-        kicks.append((tb, lvl))
+        put(B["kick"], once("kick", house_kick) * lvl, tb)
+        kicks.append((float(real(tb)), lvl))
 
     def clap_at(tb, lvl=1.0):
-        add(B["perc"], once("clap", lambda: reverb(clap(1.0), 0.18) + stereo(np.pad(snare(0.55), (0, secs(0.15))))) * lvl, tb)
+        put(B["perc"], once("clap", lambda: reverb(clap(1.0), 0.18) + stereo(np.pad(snare(0.55), (0, secs(0.15))))) * lvl, tb)
 
     def bars(s0, s1, first=0):
         b, i = s0, 0
@@ -1781,18 +1819,30 @@ def music_peps():
                 clap_at(b + st * S, claps)
             if hats:
                 v = (0.55, 0.3, 0.7, 0.4)[st % 4] * hats
-                add(B["perc"], stereo(once("hat%d" % (st % 4), lambda: hat(False, 1.0)) * v, 0.25 if st % 2 else -0.25), at)
+                put(B["perc"], stereo(once("hat%d" % (st % 4), lambda: hat(False, 1.0)) * v, 0.25 if st % 2 else -0.25), at)
             if opens and st % 4 == 2:
-                add(B["perc"], stereo(once("open", lambda: hat(True, 1.0)) * 0.75 * opens, 0.1), at)
+                put(B["perc"], stereo(once("open", lambda: hat(True, 1.0)) * 0.75 * opens, 0.1), at)
             if shake:
-                add(B["perc"], stereo(once("shake%d" % (st % 2), lambda: shaker(1.0)) * (1.0 if st % 4 == 2 else 0.6) * shake, -0.5), at)
+                put(B["perc"], stereo(once("shake%d" % (st % 2), lambda: shaker(1.0)) * (1.0 if st % 4 == 2 else 0.6) * shake, -0.5), at)
             if ride and st % 2 == 0:
-                add(B["perc"], stereo(once("ride", lambda: filt(noise(0.3), "bp", (5200, 11000)) * np.exp(-tl(0.3) * 11) * 0.22) * ride, 0.45), at)
+                put(B["perc"], stereo(once("ride", lambda: filt(noise(0.3), "bp", (5200, 11000)) * np.exp(-tl(0.3) * 11) * 0.22) * ride, 0.45), at)
+
+    def congas(b, bl, lvl=1.0):
+        for st, m, v in ((1, 57, 0.5), (3, 62, 0.9), (4, 50, 0.6), (6, 57, 1.0), (7, 57, 0.6), (9, 50, 0.8), (11, 62, 0.9), (12, 57, 0.5), (14, 50, 1.0), (15, 57, 0.8)):
+            if st * S < bl - 1e-6:
+                put(B["conga"], stereo(once((m, "c"), lambda: conga(m)) * v * lvl, {50: -0.5, 57: 0.35, 62: 0.6}[m]), b + st * S + swing(st))
+
+    def fill(at, lvl=1.0):
+        """Relance de batterie sur le dernier temps avant `at`."""
+        for j, (f0, v) in enumerate(((170, 0.7), (170, 0.6), (135, 0.85), (100, 1.0))):
+            put(B["conga"], stereo(tom(f0, v * lvl), 0.45 - 0.3 * j), at - (4 - j) * S)
+        k_at(at - 2 * S, 0.8)
+        k_at(at - S, 0.7)
 
     # basse : (pas, durée, demi-tons). « roll » laisse la place à la grosse caisse, « walk » porte les couplets
     BASS = {
-        "walk": [(0, 2, 0), (3, 2, 0), (6, 1.6, 12), (8, 1.6, 0), (11, 2, 0), (13, 1, 7), (14, 1.6, 12)],
-        "roll": [(2, 1, 0), (3, 1, 12), (6, 1.7, 0), (10, 1, 0), (11, 1, 12), (13, 1, 0), (14, 1.7, 7)],
+        "walk": [(0, 1.6, 0), (2, 0.8, 0), (3, 1.7, 0), (6, 1.5, 12), (8, 0.8, 0), (10, 0.9, 0), (11, 1.7, 0), (13, 0.8, 7), (14, 1.6, 12)],
+        "roll": [(1, 0.8, 0), (2, 1, 0), (3, 0.8, 12), (5, 0.8, 0), (6, 1, 0), (7, 0.8, 7), (9, 0.8, 0), (10, 1, 0), (11, 0.8, 12), (13, 0.8, 0), (14, 1, 7), (15, 0.8, 12)],
         "hold": [(0, 3.5, 0), (6, 1.6, 0), (8, 3.5, 0), (14, 1.6, 12)],
     }
 
@@ -1800,43 +1850,44 @@ def music_peps():
         root = P_CHORDS[c][1]
         for st, d, o in BASS[kind]:
             if st * S < bl - 1e-6:
-                add(B["bass"], stereo(once((root + o, d, "b"), lambda: bounce_bass(root + o, d * S * 0.92)) * lvl), b + st * S + swing(st))
+                put(B["bass"], stereo(once((root + o, d, "b"), lambda: drive_bass(root + o, d * L * 0.92)) * lvl * (0.75 if st % 2 else 1.0)), b + st * S + swing(st))
 
-    def stabs(b, bl, c, bright=1.0, lvl=1.0, high=False):
+    def stabs(b, bl, c, bright=1.0, lvl=1.0, big=False, dense=False):
         notes = P_CHORDS[c][0]
-        notes = notes + [notes[1] + 12, notes[2] + 12] if high else notes
-        for st, d in P_STABS:
+        notes = [notes[2] - 12] + notes if big else notes
+        for st, d in P_STABS_DROP if dense else P_STABS:
             if st * S < bl - 1e-6:
-                add(B["chords"], once((c, d, bright, high), lambda: saw_stab(notes, d * S, bright)) * lvl, b + st * S + swing(st))
+                put(B["chords"], once((c, d, bright, big), lambda: saw_stab(notes, d * L, bright)) * lvl, b + st * S + swing(st))
 
     def guitar(b, bl, c, lvl=1.0):
-        notes = [n + 12 for n in P_CHORDS[c][0][1:]]
+        notes = P_CHORDS[c][0]
         for st, d, muted in ((0, 1.7, 0), (2, 0.8, 1), (3, 1.2, 0), (5, 0.7, 1), (6, 1.8, 0), (9, 0.7, 1), (10, 1.2, 0), (12, 0.7, 1), (13, 0.7, 1), (14, 1.6, 0)):
             if st * S < bl - 1e-6:
-                g = once((c, st, "g"), lambda: strum(notes, d * S, bool(muted), st % 4 != 0, 0.6 if muted else 1.0))
-                add(B["guitar"], stereo(g, 0.45) * lvl, b + st * S + swing(st))
-                add(B["guitar"], stereo(g, -0.55) * 0.6 * lvl, b + st * S + swing(st) + 0.017)
+                g = once((c, st, "g"), lambda: strum(notes, d * L, bool(muted), st % 4 != 0, 0.6 if muted else 1.0))
+                put(B["guitar"], stereo(g, 0.45) * lvl, b + st * S + swing(st))
+                put(B["guitar"], stereo(g, -0.55) * 0.6 * lvl, b + st * S + swing(st) + 0.017)
 
     def hook(b, bl, c, lvl=1.0, inst="lead", octave=0):
         for st, m, d in P_HOOK[c]:
             if st * S >= bl - 1e-6:
                 continue
             if inst == "piano":
-                add(B["piano"], stereo(once((m, d, "p"), lambda: piano([m, m - 12], d * S + 0.7, 2.2, 5200)), 0.08) * lvl, b + st * S)
+                put(B["piano"], stereo(once((m, d, "p"), lambda: piano([m - 12, m - 24], d * L + 0.7, 2.2, 3000)), 0.08) * lvl, b + st * S)
             else:
-                add(B["hook"], once((m + octave, d, "h"), lambda: hook_note(m + octave, d * S)) * lvl, b + st * S + swing(st))
+                n = m - 12 + octave
+                put(B["hook"], once((n, d, "h"), lambda: hook_note(n, d * L)) * lvl, b + st * S + swing(st))
 
     def roll(t0, t1, l0=0.25, l1=0.9):
         """Roulement de caisse claire qui accélère jusqu'au plan suivant."""
         t = t0
         while t < t1 - 0.02:
             f = (t - t0) / (t1 - t0)
-            add(B["perc"], stereo(once("snare", lambda: snare(1.0)) * (l0 + (l1 - l0) * f**1.5)), t)
+            put(B["perc"], stereo(once("snare", low_snare) * (l0 + (l1 - l0) * f**1.5)), t)
             t += BEAT / 2 if f < 0.45 else BEAT / 4 if f < 0.8 else BEAT / 8
 
     def start(at, lvl=1.0):
-        add(B["fx"], hit(0.55 * lvl), at)
-        add(B["fx"], crash() * 0.9 * lvl, at)
+        put(B["fx"], hit(0.55 * lvl), at)
+        put(B["fx"], crash() * 0.9 * lvl, at)
 
     def jump(s0, s1, c=1):
         """Passage par le calendrier : le rythme continue, étouffé (voir le filtre plus bas), puis remonte."""
@@ -1851,14 +1902,12 @@ def music_peps():
 
     # 0 - 3 : calendrier. Les accords sont déjà là, étouffés, et s'ouvrent jusqu'à la première image
     for b, bl, c, i in bars(-1.0, 3.0, 2):
-        if b >= 0:
-            stabs(b, bl, c, 1.4, 1.0, True)
-            guitar(b, bl, c, 0.8)
-    stabs(0.0, 1.0, 0, 1.4, 0.9, True)
+        stabs(b, bl, c, 1.4, 1.0, True)
+        guitar(b, bl, c, 0.8)
     for q in range(5):
         k_at(q * BEAT, 0.5 + 0.06 * q)
     for q in range(12):
-        add(B["perc"], stereo(shaker(0.5 + 0.05 * q), -0.4), q * BEAT / 2 + BEAT / 4)
+        put(B["perc"], stereo(shaker(0.5 + 0.05 * q), -0.4), q * BEAT / 2 + BEAT / 4)
     roll(1.5, 3.0, 0.15, 0.85)
 
     # 3 - 5,5 : première image, on est tout de suite dans le rythme, puis premier passage
@@ -1876,7 +1925,8 @@ def music_peps():
         drums(b, bl, 1.0, 1.0, 1.0, 0.9, 0.5 if i else 0.0)
         bassline(b, bl, c, "walk")
         guitar(b, bl, c, 1.0)
-        stabs(b, bl, c, 1.2, 0.75)
+        stabs(b, bl, c, 1.2, 0.8, True)
+        congas(b, bl, 0.7 + 0.15 * i)
         hook(b, bl, c, 0.85 if i else 0.7)
     jump(10.5, 12.0, 3)
 
@@ -1885,7 +1935,8 @@ def music_peps():
     for b, bl, c, i in bars(12.0, 16.0):
         drums(b, bl, 1.05, 1.05, 1.2, 1.0, 0.9)
         bassline(b, bl, c, "roll", 1.05)
-        stabs(b, bl, c, 2.0, 1.0)
+        stabs(b, bl, c, 1.6, 1.0, True)
+        congas(b, bl, 1.1)
         guitar(b, bl, c, 0.8)
     roll(15.0, 16.0, 0.3, 0.9)
 
@@ -1894,7 +1945,8 @@ def music_peps():
     for b, bl, c, i in bars(16.0, 19.5, 2):
         drums(b, bl, 1.05, 1.1, 1.0, 1.1, 0.8, 0.8)
         bassline(b, bl, c, "roll", 1.05)
-        stabs(b, bl, c, 2.2, 1.0, True)
+        stabs(b, bl, c, 1.8, 1.0, True, True)
+        congas(b, bl, 1.0)
         hook(b, bl, c, 1.0)
     jump(19.5, 21.0, 1)
 
@@ -1905,7 +1957,8 @@ def music_peps():
         bassline(b, bl, c, "walk", 0.9)
         guitar(b, bl, c, 1.15)
         hook(b, bl, c, 1.0, "piano")
-        stabs(b, bl, c, 1.0 + 0.5 * i, 0.5 + 0.15 * i)
+        stabs(b, bl, c, 1.0 + 0.3 * i, 0.6 + 0.15 * i, True)
+        congas(b, bl, 0.9)
 
     # 25,5 - 27,5 : l'envol. La grosse caisse s'arrête, tout monte, puis un blanc
     stabs(25.5, 2.0, 1, 2.4, 1.0, True)
@@ -1914,35 +1967,34 @@ def music_peps():
     for q in range(4):
         clap_at(25.5 + q * BEAT / 1, 0.7 + 0.08 * q)
     roll(25.5, 27.3, 0.3, 1.0)
-    add(B["fx"], reverb(sweep_noise(1.75, 400, 9000, lambda x: x**1.6) * env_peak(1.75, 0.98, 2.2, 1) * 0.3, 0.3), 25.55)
+    put(B["fx"], reverb(sweep_noise(1.75 * ratio, 250, 4500, lambda x: x**1.6) * env_peak(1.75 * ratio, 0.98, 2.2, 1) * 0.3, 0.3), 25.55)
 
     # 27,5 - 35,5 : le drop. Tout le monde
     start(27.5, 1.3)
-    add(B["fx"], crash() * 0.8, 31.5)
+    put(B["fx"], crash() * 0.8, 31.5)
     for b, bl, c, i in bars(27.5, 35.5):
         drums(b, bl, 1.1, 1.15, 1.2, 1.15, 1.0, 1.0 if i >= 2 else 0.5)
         bassline(b, bl, c, "roll", 1.1)
-        stabs(b, bl, c, 2.6, 1.15, True)
+        stabs(b, bl, c, 2.0, 1.15, True, True)
         guitar(b, bl, c, 0.9)
         hook(b, bl, c, 1.1)
-        if i >= 2:
-            hook(b, bl, c, 0.4, "lead", 12)
-        if i in (1, 3):
-            for j, f0 in enumerate((190, 160, 130, 100)):
-                add(B["perc"], stereo(tom(f0, 0.7), 0.4 - 0.25 * j), b + (12 + j) * S)
+        congas(b, bl, 1.1)
+        if i < 3:
+            fill(b + bl, 0.8 if i != 1 else 1.1)
     jump(35.5, 37.0, 1)
 
     # 37 - 43,5 : l'automne et l'hiver, même énergie
     start(37.0, 1.0)
     for b, bl, c, i in bars(37.0, 43.5):
         drums(b, bl, 1.05, 1.0, 1.0, 1.0, 0.8, 0.5 if i >= 2 else 0.0)
-        bassline(b, bl, c, "walk" if i < 2 else "roll", 1.0)
+        bassline(b, bl, c, "walk" if i < 1 else "roll", 1.0)
         guitar(b, bl, c, 1.05)
-        stabs(b, bl, c, 1.6, 0.85, i >= 2)
+        stabs(b, bl, c, 1.5, 0.95, True, i >= 2)
+        congas(b, bl, 1.0)
         hook(b, bl, c, 0.95)
 
     # 43,5 - 47,5 : la dernière image. La mélodie passe au piano, le rythme reste dessous, puis on compte jusqu'à minuit
-    add(B["fx"], crash() * 0.6, 43.5)
+    put(B["fx"], crash() * 0.6, 43.5)
     for b, bl, c, i in bars(43.5, 47.5):
         hook(b, bl, c, 1.15, "piano")
         stabs(b, bl, c, 1.3 + 0.8 * i, 0.7 + 0.25 * i, True)
@@ -1957,24 +2009,31 @@ def music_peps():
     start(47.5, 1.3)
     drums(47.5, 1.5, 1.1, 1.1, 1.1, 1.1, 1.0, 1.0)
     bassline(47.5, 1.5, 0, "roll", 1.1)
-    stabs(47.5, 1.5, 0, 2.6, 1.15, True)
+    stabs(47.5, 1.5, 0, 2.0, 1.15, True, True)
+    congas(47.5, 1.5, 1.1)
     guitar(47.5, 1.5, 0, 0.9)
     hook(47.5, 1.5, 0, 1.1)
     k_at(49.0, 1.1)
     clap_at(49.0, 1.0)
-    add(B["fx"], crash(), 49.0)
-    add(B["chords"], saw_stab([48, 55, 60, 64, 67, 72], 1.35, 5.0, 2.0), 49.0)
-    add(B["bass"], stereo(bounce_bass(36, 1.2) * np.exp(-tl(1.2) * 2)), 49.0)
-    add(B["hook"], hook_note(84, 1.2, 1.2), 49.0)
+    put(B["fx"], crash(), 49.0)
+    put(B["chords"], saw_stab([36, 43, 48, 55, 60, 64], 1.35, 3.0, 2.0), 49.0)
+    put(B["bass"], stereo(bounce_bass(36, 1.2) * np.exp(-tl(1.2) * 2)), 49.0)
+    put(B["hook"], hook_note(72, 1.2, 1.2), 49.0)
+
+    for at in (7.5, 9.5, 14.0, 18.0, 23.0, 25.5, 39.0, 41.0, 43.5):
+        fill(at, 0.9)
 
     # mélange : chaque piste est réglée sur le drop, à un niveau cible (dB RMS)
-    a, b = secs(27.5), secs(35.5)
-    target = {"kick": -17.0, "perc": -21.0, "bass": -19.5, "chords": -17.5, "guitar": -23.5, "hook": -16.5}
+    a, b = secs(real(27.5)), secs(real(35.5))
+    target = {"kick": -16.5, "perc": -21.5, "conga": -21.0, "bass": -18.0, "chords": -16.0, "guitar": -22.0, "hook": -14.5}
     for k, db in target.items():
         B[k] *= 10 ** (db / 20) / np.sqrt((B[k][a:b] ** 2).mean() * 2 + 1e-12)
-    pa, pb = secs(21.0), secs(25.5)
-    B["piano"] *= 10 ** (-16.5 / 20) / np.sqrt((B["piano"][pa:pb] ** 2).mean() * 2 + 1e-12)
-    B["fx"] *= 0.18
+    pa, pb = secs(real(21.0)), secs(real(25.5))
+    B["piano"] *= 10 ** (-15.5 / 20) / np.sqrt((B["piano"][pa:pb] ** 2).mean() * 2 + 1e-12)
+    B["fx"] *= 0.2
+    for k, keep in (("perc", 0.32), ("fx", 0.4)):  # cymbales et souffles assombris
+        dark = filt(B[k], "lowpass", 4200, 1)
+        B[k] = dark + keep * (B[k] - dark)
 
     # la grosse caisse creuse le reste (effet de pompe)
     tt = np.arange(N) / SR
@@ -1987,12 +2046,12 @@ def music_peps():
     duck = np.clip(duck, 0, 1)
     pump = lambda amt: (1 - amt * (1 - duck))[:, None]
     B["bass"] = filt(B["bass"] * pump(0.8), "highpass", 38)
-    B["chords"] = filt(B["chords"], "highpass", 160)
+    B["chords"] = filt(filt(B["chords"], "highpass", 110), "lowpass", 4500, 1)
     tonal = (
         reverb(B["chords"], 0.3) * pump(0.7) * 1.15
         + reverb(B["guitar"], 0.18) * pump(0.3)
-        + reverb(echo(B["hook"], 0.375, 0.25, 3, 4500), 0.28) * pump(0.4) * 1.15
-        + reverb(echo(B["piano"], 0.375, 0.2, 2, 4000), 0.3) * pump(0.4) * 1.15
+        + reverb(echo(B["hook"], 3 * L, 0.25, 3, 4500), 0.28) * pump(0.4) * 1.15
+        + reverb(echo(B["piano"], 3 * L, 0.2, 2, 4000), 0.3) * pump(0.4) * 1.15
     )
 
     # filtre qui se ferme sur le calendrier et se rouvre au plan suivant
@@ -2000,7 +2059,7 @@ def music_peps():
     for s0, s1 in ((4.0, 5.5), (10.5, 12.0), (19.5, 21.0), (35.5, 37.0)):
         pts += [(s0 - 0.01, 16000), (s0 + 0.12, 900), (s0 + 0.6, 1100), (s1 - 0.03, 14000), (s1, 16000)]
     pts += [(43.49, 16000), (43.6, 2600), (45.5, 3200), (47.4, 15000), (47.5, 16000)]
-    lc = np.interp(tt, [p[0] for p in pts], np.log([p[1] for p in pts]))
+    lc = np.interp(tt, real([p[0] for p in pts]), np.log([p[1] for p in pts]))
     freqs = [500, 900, 1600, 2900, 5200, 9500, 16000]
     lf = np.log(freqs)
     pos = np.interp(lc, lf, np.arange(len(freqs)))
@@ -2011,11 +2070,12 @@ def music_peps():
         y = body if i == len(freqs) - 1 else sosfiltfilt(butter(1, fc, "lowpass", fs=SR, output="sos"), body, axis=0)
         out += y * w[:, None]
 
-    mix = B["kick"] + B["perc"] + out + B["fx"]
-    gain = np.interp(tt, [0, 3, 3.01, 25.4, 25.5, 27.3, 27.5, 35.5, 37, 43.5, 43.6, 47.4, 47.5, 50.5], [1.0, 1.1, 1, 1, 1.0, 1.15, 1.12, 1.12, 1, 1, 0.95, 1.05, 1.12, 1.12])
+    mix = B["kick"] + B["perc"] + B["conga"] + out + B["fx"]
+    gain = np.interp(tt, real([0, 3, 3.01, 25.4, 25.5, 27.3, 27.5, 35.5, 37, 43.5, 43.6, 47.4, 47.5, 50.5]), [1.0, 1.1, 1, 1, 1.1, 1.25, 1.15, 1.15, 1.02, 1.02, 0.95, 1.05, 1.15, 1.15])
     g = np.ones(N)
     for x0, x1 in ((27.33, 27.5), (47.4, 47.5)):  # petit blanc avant le drop et avant 2027
-        g[secs(x0) : secs(x1)] = np.linspace(1, 0.03, secs(x1) - secs(x0)) ** 2
+        i, j = secs(real(x0)), secs(real(x1))
+        g[i:j] = np.linspace(1, 0.03, j - i) ** 2
     mix = mix * (gain * g)[:, None]
     return np.tanh(mix / np.max(np.abs(mix)) * 1.7)
 

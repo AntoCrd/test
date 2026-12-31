@@ -1,6 +1,6 @@
 # Récap 2026 (Remotion)
 
-Un petit film de 50 s sur une année, à 60 fps en H.264, pensé pour le vertical. La composition (`Recap`) est paramétrée par `format` et sait aussi sortir un horizontal :
+Un petit film de 46 s sur une année, à 60 fps en H.264, pensé pour le vertical. La composition (`Recap`) est paramétrée par `format` et sait aussi sortir un horizontal :
 
 - `out/recap-2026-vertical.mp4` : 1080×1920 (Reels, TikTok, Stories)
 - `out/recap-2026-horizontal.mp4` : 1920×1080 (YouTube, LinkedIn)
@@ -57,7 +57,7 @@ Une liste de plans, dans l'ordre. Un plan :
 ```
 
 - `id` : l'image, telle que dans `MEDIA` ;
-- `beats` : la durée. 1 beat = 0,5 s ;
+- `beats` : la durée. 1 beat = 0,45 s (132 BPM) ;
 - `c` : le point à garder au centre en vertical (0 à 1, de gauche à droite et de haut en bas) ; `ch` : pareil en horizontal (sinon `c`). À régler avant de rendre l'horizontal ;
 - `speed` : vitesse d'une vidéo.
 
@@ -77,7 +77,7 @@ Le début (`open`) est à 3 s. La fin se calcule toute seule à partir de la dur
 Année, noms des mois, jours de la semaine. La fin affiche l'année suivante.
 
 ### Le son
-- `MUSIC` : fichier dans `public/music/`, volume, fondu de fin. Deux musiques originales à 120 BPM sont fournies, synthétisées par `scripts/demo-audio.py` (aucun sample, aucun droit) : `peps.mp3`, dansante (utilisée), et `film.mp3`, plus cinématique. Pour les régénérer : `python3 scripts/demo-audio.py peps` ou `film` (numpy, scipy et ffmpeg nécessaires).
+- `MUSIC` : fichier dans `public/music/`, volume, fondu de fin. Deux musiques originales sont fournies, synthétisées par `scripts/demo-audio.py` (aucun sample, aucun droit) : `peps.mp3`, dansante, 132 BPM (utilisée), et `film.mp3`, plus cinématique, 120 BPM (mettre alors `BPM = 120` dans `config.ts`). Pour les régénérer : `python3 scripts/demo-audio.py peps` ou `film` (numpy, scipy et ffmpeg nécessaires).
 - `AMBIENCE` : les vrais sons, calés sur leur plan. `volume: 0` pour en couper un.
 - `SFX.volume` : les bruitages (0 = aucun). Ils sont placés dans `src/components/Sound.tsx` et suivent les timings.
 
