@@ -48,6 +48,7 @@ const browserExecutable = [process.env.REMOTION_BROWSER, "/opt/pw-browsers/chrom
         audioCodec: "aac",
         outputLocation,
         browserExecutable,
+        offthreadVideoCacheSizeInBytes: 1024 * 1024 * 1024, // évite de saturer la mémoire (beaucoup de vidéos)
         onProgress: ({ progress }) => {
           const p = Math.floor(progress * 20);
           if (p !== last) {
