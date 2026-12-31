@@ -1008,6 +1008,166 @@ def music_dreamy():
     return np.tanh(mix * 1.05)
 
 
+# ---------------------------------------------------------------- version « rap Insta » : trap mélodique / pluggnb
+# 120 BPM, accords rêveurs avec septièmes (Am7 - Fmaj7 - Cmaj7 - G6), 808 qui glisse, charlestons en rafales,
+# claps secs, mélodie de synthé doux avec écho, ad-libs en vocal chops, souffle cassette.
+P_MEL = [
+    [(0, 76), (2, 79), (4, 81), (7, 79), (8, 76), (11, 74), (12, 76), (14, 72)],
+    [(0, 74), (2, 76), (4, 79), (7, 81), (8, 84), (10, 81), (12, 79), (14, 76)],
+]
+P_KICKS = [[0, 7, 10], [0, 3, 10, 14], [0, 7, 11], [0, 6, 10, 13]]
+
+
+def soft_lead(m, dur, level=1.0):
+    """Synthé doux (carré filtré + sinus), typique du trap mélodique."""
+    t = tl(dur)
+    f = mtof(m) * (1 + 0.004 * np.sin(2 * np.pi * 5 * t) * np.minimum(1, t / 0.2))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    v = np.sin(ph) + 0.3 * np.sin(3 * ph) / 3 + 0.15 * np.sin(5 * ph) / 5
+    a = np.minimum(1, t / 0.01) * np.exp(-t * 2.2) * np.clip((dur - t) / 0.05, 0, 1)
+    return v * a * 0.16 * level
+
+
+def music_rap_insta():
+    N = secs(END)
+    drums = np.zeros((N, 2))
+    low = np.zeros((N, 2))
+    keys = np.zeros((N, 2))
+    lead = np.zeros((N, 2))
+    voc = np.zeros((N, 2))
+    kicks = []
+    S = BEAT / 4
+
+    def k_at(tb, lvl=1.0):
+        add(drums, kick(lvl), tb)
+        kicks.append(tb)
+
+    def melody(b, bar_i, lvl, lp=None, octave=0):
+        for st, m in P_MEL[bar_i % 2]:
+            v = soft_lead(m + octave, 0.45, lvl)
+            if lp:
+                v = filt(v, "lowpass", lp)
+            add(lead, stereo(v, -0.15 if st % 4 else 0.15), b + st * S)
+
+    def adlib(b, notes, lvl):
+        # petits « eh » / « oh » aigus en fin de mesure, comme des ad-libs
+        add(voc, stereo(vox(notes[4] + 12, 0.14, "ee", lvl), 0.4), b + 14 * S)
+        add(voc, stereo(vox(notes[3] + 12, 0.2, "oh", lvl * 0.8), -0.4), b + 15 * S)
+
+    # intro (calendrier) : piano électrique filtré, mélodie lointaine, vinyle, rafale de charlestons
+    add(keys, stereo(filt(epiano(G_CHORDS[0][0], 2.1, 1.0, 1300), "lowpass", 1300), 0), 0.0)
+    add(keys, stereo(filt(epiano(G_CHORDS[3][0], 1.1, 1.0, 1700), "lowpass", 1700), 0), 2.0)
+    melody(0.0, 0, 0.6, 1500)
+    add(drums, reverb(sweep_noise(1.3, 400, 7000, lambda x: x**1.6) * env_peak(1.3, 0.97, 2, 1) * 0.35, 0.3), OPEN - 1.3)
+    for i in range(12):
+        add(drums, trap_hat(0.3 + 0.06 * i), OPEN - 0.75 + i * 0.0625)
+
+    def section(s0, s1, kind):
+        b = s0
+        bar_i = 0
+        prev = None
+        while b < s1 - 1e-6:
+            notes, root = g_chord_at(b)
+            bl = min(BAR, s1 - b)
+            lp = {"a": 2800, "b": 3800, "drop": 6000, "break": 1100, "soft": 1500}[kind]
+            add(keys, stereo(epiano(notes, bl + 0.2, 1.0 if kind != "soft" else 0.8, lp), 0), b)
+            if kind == "drop":
+                add(keys, pad([n + 12 for n in notes[1:4]], bl, 3000, 0.8), b)
+            if kind in ("a", "b", "drop"):
+                melody(b, bar_i, 0.85 if kind == "a" else 1.0)
+                if kind == "drop":
+                    melody(b, bar_i, 0.4, None, 12)
+            elif kind == "break":
+                melody(b, bar_i, 0.6, 1400)
+            if kind in ("b", "drop") and bar_i % 2 == 1:
+                adlib(b, notes, 0.7)
+            if kind in ("a", "b", "drop"):
+                pat = P_KICKS[bar_i % 4]
+                for j, st in enumerate(pat):
+                    tb = b + st * S
+                    k_at(tb)
+                    nxt = pat[j + 1] if j + 1 < len(pat) else 16
+                    m8 = root + (12 if kind == "drop" and j == len(pat) - 1 else 0)
+                    glide = prev if prev is not None and prev != m8 else None
+                    add(low, eight08(m8, (nxt - st) * S, glide, 1.0), tb)
+                    prev = m8
+                for st in (4, 12):
+                    add(drums, clap(1.05), b + st * S)
+                    add(drums, rim(0.4), b + st * S)
+                for beat in range(4):
+                    tb = b + beat * BEAT
+                    roll = (kind != "a" and beat in (1, 3)) or (kind == "a" and beat == 3 and bar_i % 2 == 1)
+                    if roll:
+                        div = 6 if (bar_i + beat) % 2 else 8
+                        for r in range(div):
+                            add(drums, stereo(trap_hat(0.5 + 0.5 * r / div), 0.15), tb + r * BEAT / div)
+                    else:
+                        sub_ = 2 if kind == "a" else 4
+                        for r in range(sub_):
+                            add(drums, stereo(trap_hat(1.0 if r == 0 else 0.55), -0.1), tb + r * BEAT / sub_)
+                if kind != "a":
+                    add(drums, hat(True, 0.35), b + 14 * S)
+            elif kind == "break":
+                k_at(b, 0.6)
+                add(low, filt(eight08(root, bl, None, 0.6), "lowpass", 200), b)
+            b += BAR
+            bar_i += 1
+
+    section(OPEN, 11.0, "a")
+    section(11.0, 17.0, "b")
+    # montée : 808 coupée, mélodie filtrée, charlestons et caisse claire qui accélèrent, petit silence, drop
+    melody(17.0, 0, 0.8, 2500)
+    melody(18.0, 1, 0.9, 4500)
+    for b, idx in ((17.0, 2), (18.0, 3)):
+        add(keys, stereo(filt(epiano(G_CHORDS[idx][0], 1.0, 1.0, 3000), "highpass", 300), 0), b)
+    t = 17.0
+    while t < WALL - 0.25:
+        rate = 0.125 if t < 18.0 else 0.0625 if t < 18.5 else 0.04167
+        add(drums, trap_hat(0.5 + 0.5 * (t - 17) / 1.75), t)
+        t += rate
+    t = 17.5
+    while t < WALL - 0.25:
+        rate = 0.25 if t < 18.0 else 0.125 if t < 18.5 else 0.0625
+        add(drums, snare(0.3 + 0.7 * (t - 17.5) / 1.25), t)
+        t += rate
+    add(drums, reverb(sweep_noise(1.8, 300, 9000, lambda x: x**1.6) * env_peak(1.8, 0.97, 2.2, 1) * 0.5, 0.3), 17.0)
+    add(voc, reverb(vox(G_CHORDS[0][0][4] + 12, 0.25, "ee", 1.0), 0.45), WALL - 0.25)
+
+    section(WALL, FINAL, "drop")
+    add(drums, crash(), WALL)
+    add(drums, boom(1.1), WALL)
+    section(FINAL, CLOSE, "break")
+    section(CLOSE, YEARVIEW, "soft")
+    add(drums, reverb(sweep_noise(0.9, 500, 8000, lambda x: x**2) * env_peak(0.9, 0.98, 2.5, 1) * 0.4, 0.3), YEARVIEW - 0.9)
+
+    # « 2027 » : 808 longue, crash, mélodie une dernière fois, puis tout s'éteint
+    notes, root = G_CHORDS[0]
+    add(drums, crash(), YEARVIEW)
+    add(drums, boom(0.9), YEARVIEW)
+    k_at(YEARVIEW, 1.1)
+    add(drums, clap(0.9), YEARVIEW + BEAT)
+    tail = END - YEARVIEW
+    f = np.clip(1 - (tl(tail) - 1.0) / 1.5, 0, 1)
+    add(low, eight08(root, tail, None, 1.0) * f, YEARVIEW)
+    add(keys, stereo(epiano(notes + [notes[2] + 12], tail, 1.2, 4500) * f, 0), YEARVIEW)
+    melody(YEARVIEW, 0, 0.9)
+    adlib(YEARVIEW, notes, 0.6)
+
+    duck = np.ones(N)
+    tt = np.arange(N) / SR
+    for k in kicks:
+        i = secs(k)
+        j = min(N, i + secs(0.25))
+        duck[i:j] = np.minimum(duck[i:j], 1 - 0.35 * np.exp(-(tt[i:j] - k) / 0.08))
+    keys = wobble(keys, 0.0025, 0.4) * duck[:, None]
+    lead = echo(lead, 0.375, 0.32, 3) * duck[:, None]
+    voc = echo(voc, 0.25, 0.3, 3)
+    lift = np.ones(N)
+    lift[secs(WALL) : secs(FINAL)] = 1.1
+    mix = (drums * 0.9 + low + reverb(keys, 0.3) + reverb(lead, 0.25) * 1.1 + reverb(voc, 0.35) * 0.6) * lift[:, None] + stereo(crackle(END, 12, 0.4))
+    return np.tanh(mix * 1.1)
+
+
 # ---------------------------------------------------------------- bruitages
 def whoosh(dur, f0, f1, f2, peak=0.55, pan_from=-0.6, pan_to=0.6, level=1.0):
     """Souffle : la fréquence monte de f0 à f1 jusqu'au pic, puis redescend vers f2."""
@@ -1106,8 +1266,8 @@ def main():
 
     import sys
 
-    style = sys.argv[1] if len(sys.argv) > 1 else "garage"
-    m = {"garage": music_garage, "dreamy": music_dreamy, "jeune": music_jeune, "rap": music_trap, "pop": music}[style]()
+    style = sys.argv[1] if len(sys.argv) > 1 else "rapinsta"
+    m = {"rapinsta": music_rap_insta, "garage": music_garage, "dreamy": music_dreamy, "jeune": music_jeune, "rap": music_trap, "pop": music}[style]()
     tmp = os.path.join(ROOT, "public", "music", "demo.wav")
     write_wav(tmp, norm(m, 0.89))
     subprocess.run(
