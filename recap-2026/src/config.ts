@@ -115,7 +115,7 @@ export const MUSIC = {
   src: "music/demo.mp3" as string | null,
   /** Début de l'extrait dans le morceau, en secondes. */
   startFrom: 0,
-  volume: 0.85,
+  volume: 0.75,
   fadeIn: 0.3,
   fadeOut: 1.2,
 };
