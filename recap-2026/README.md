@@ -29,6 +29,7 @@ npm install
 | `npm run stills -- vertical --at=3.5,16.8` | Un format, à des instants précis |
 | `npm run render -- vertical` | Rend le vertical dans `out/` |
 | `npm run render` | Rend les deux formats, l'un après l'autre |
+| `npm run render -- vertical --audio` | Refait seulement le son d'une vidéo déjà rendue (rapide, images inchangées) |
 | `npm run render -- --no-music` | Sans musique (`out/*-sans-musique.mp4`), pour ajouter un son dans l'appli |
 
 Après une modification : `npm run check-photos`, `npm run stills`, regarder les images, puis `npm run render -- vertical`.
@@ -70,13 +71,13 @@ Un passage par le calendrier entre deux plans : `{ from: "05-14", to: "05-23", b
 `ffmpeg -ss 5 -t 3 -i IMG_1234.MOV -an -vf "scale=1080:-2,fps=60" -c:v libx264 -crf 18 -pix_fmt yuv420p public/media/videos/x.mp4`
 
 ### Les timings : `TIMELINE`
-Le début (`open`) est à 3 s. La fin se calcule toute seule à partir de la durée de `STORY`. La musique, elle, est composée pour ce découpage précis : si tu changes la durée totale d'une partie de `STORY`, garde le même nombre de beats, ou adapte `music_film` dans `scripts/demo-audio.py`.
+Le début (`open`) est à 3 s. La fin se calcule toute seule à partir de la durée de `STORY`. La musique, elle, est composée pour ce découpage précis : si tu changes la durée totale d'une partie de `STORY`, garde le même nombre de beats, ou adapte `music_peps` (ou `music_film`) dans `scripts/demo-audio.py`.
 
 ### Les textes : `CALENDAR`
 Année, noms des mois, jours de la semaine. La fin affiche l'année suivante.
 
 ### Le son
-- `MUSIC` : fichier dans `public/music/`, volume, fondu de fin. `film.mp3` est une musique originale à 120 BPM, synthétisée par `scripts/demo-audio.py` (aucun sample, aucun droit). Pour la régénérer : `python3 scripts/demo-audio.py film` (numpy, scipy et ffmpeg nécessaires).
+- `MUSIC` : fichier dans `public/music/`, volume, fondu de fin. Deux musiques originales à 120 BPM sont fournies, synthétisées par `scripts/demo-audio.py` (aucun sample, aucun droit) : `peps.mp3`, dansante (utilisée), et `film.mp3`, plus cinématique. Pour les régénérer : `python3 scripts/demo-audio.py peps` ou `film` (numpy, scipy et ffmpeg nécessaires).
 - `AMBIENCE` : les vrais sons, calés sur leur plan. `volume: 0` pour en couper un.
 - `SFX.volume` : les bruitages (0 = aucun). Ils sont placés dans `src/components/Sound.tsx` et suivent les timings.
 

@@ -127,9 +127,10 @@ export const TIMELINE = {
 // ------------------------------------------------------------
 export const MUSIC = {
   /** Chemin relatif à public/. null = pas de musique.
-   *  "music/film.mp3" est composée pour ce montage (python scripts/demo-audio.py film).
+   *  Deux musiques sont composées pour ce montage (python scripts/demo-audio.py peps | film) :
+   *  "music/peps.mp3" (dansante) et "music/film.mp3" (cinématique).
    *  Pour poster avec un son de la bibliothèque Instagram/TikTok : `npm run render -- --no-music`. */
-  src: "music/film.mp3" as string | null,
+  src: "music/peps.mp3" as string | null,
   volume: 0.9,
   fadeOut: 1.0,
 };

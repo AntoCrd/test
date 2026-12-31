@@ -1643,6 +1643,383 @@ def music_film():
     return np.tanh(mix * g[:, None] * 0.8)
 
 
+# ---------------------------------------------------------------- musique du film, version dansante (50 s)
+# 120 BPM, do majeur (F - G - Am - C). House moderne : grosse caisse sur chaque temps, basse syncopée, accords
+# coupés qui « pompent », guitare funk, et une mélodie courte qui revient. Mêmes repères que STORY (src/config.ts).
+P_CHORDS = [
+    ([57, 60, 64, 69], 41),  # Fmaj7
+    ([55, 59, 62, 69], 43),  # G9
+    ([57, 60, 64, 67], 45),  # Am7
+    ([55, 60, 64, 71], 36),  # Cmaj7
+]
+# mélodie : 4 mesures, (pas de double croche, note, durée en pas)
+P_HOOK = [
+    [(0, 81, 2.5), (3, 79, 2.5), (6, 76, 2), (8, 79, 2.5), (11, 76, 2.5), (14, 74, 2)],
+    [(0, 74, 2.5), (3, 76, 2.5), (6, 79, 4), (11, 74, 2.5), (14, 76, 2)],
+    [(0, 81, 2.5), (3, 79, 2.5), (6, 76, 2), (8, 79, 2.5), (11, 81, 2.5), (14, 84, 2)],
+    [(0, 83, 2.5), (3, 79, 2.5), (6, 76, 4), (10, 79, 1.5), (12, 76, 1.5), (14, 74, 1.5)],
+]
+P_STABS = [(0, 2.2), (3, 2.2), (6, 1.6), (9, 1.6), (11, 1.6), (14, 1.8)]
+
+
+def house_kick(level=1.0):
+    t = tl(0.34)
+    f = 50 + 95 * np.exp(-t * 34) + 260 * np.exp(-t * 170)
+    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 8.5)
+    click = filt(noise(0.34), "bp", (2000, 7000)) * np.exp(-t * 260) * 0.35
+    return np.tanh((body * 1.5 + click)) * np.clip((0.34 - t) / 0.05, 0, 1) * level
+
+
+def string(m, dur, damp=0.35, fb=0.996):
+    """Corde pincée (Karplus-Strong), pour la guitare."""
+    from scipy.signal import lfilter
+
+    P = SR / mtof(m)
+    n0 = int(P - 1)
+    c = P - 1 - n0
+    loop = np.convolve([1 - c, c], [damp / 2, 1 - damp, damp / 2]) * fb
+    a = np.zeros(n0 + len(loop))
+    a[0] = 1
+    a[n0 : n0 + len(loop)] -= loop
+    x = np.zeros(secs(dur))
+    k = int(P)
+    b = rng.standard_normal(k)
+    x[:k] = b - np.roll(b, int(P * 0.18))  # attaque près du chevalet
+    return lfilter([1.0], a, x)
+
+
+def strum(notes, dur, muted=False, up=False, level=1.0):
+    n = notes[::-1] if up else notes
+    out = np.zeros(secs(dur + 0.06))
+    for i, m in enumerate(n):
+        s = string(m, dur, 0.8 if muted else 0.3, 0.9 if muted else 0.993)
+        o = secs(i * 0.005)
+        out[o : o + len(s)] += s
+    t = np.arange(len(out)) / SR
+    out = filt(filt(out, "highpass", 320), "lowpass", 6500)
+    return np.tanh(out * 0.5) * np.clip((dur - t) / 0.025, 0, 1) * 0.3 * level
+
+
+def saw_stab(notes, dur, bright=1.0, level=1.0):
+    """Accord en dents de scie désaccordées dont le filtre se referme vite."""
+    t = tl(dur + 0.08)
+    out = np.zeros((len(t), 2))
+    for m in notes:
+        for det, pan in ((-0.13, -0.85), (-0.05, -0.3), (0.05, 0.3), (0.13, 0.85)):
+            f = mtof(m + det)
+            v = np.zeros_like(t)
+            for k in range(1, min(26, int(12000 / f)) + 1):
+                v += np.sin(2 * np.pi * (k * f * t + rng.random())) / k * np.exp(-t * (1.5 + 1.1 * k / bright))
+            out += stereo(v, pan)
+    a = np.minimum(1, t / 0.004) * np.clip((dur + 0.08 - t) / 0.08, 0, 1)
+    return out * a[:, None] * 0.05 * level
+
+
+def bounce_bass(m, dur, level=1.0):
+    t = tl(dur)
+    f = mtof(m)
+    v = 1.3 * np.sin(2 * np.pi * f * t)
+    for k in range(2, 16):
+        v += np.sin(2 * np.pi * k * f * t) / k * np.exp(-t * (3 + 2.2 * k)) * 1.1
+    a = np.minimum(1, t / 0.004) * np.clip((dur - t) / 0.02, 0, 1)
+    return np.tanh(v * 1.2) * a * 0.45 * level
+
+
+def hook_note(m, dur, level=1.0):
+    """Son de la mélodie : attaque de cloche, corps en dents de scie larges."""
+    t = tl(dur + 0.18)
+    f = mtof(m)
+    out = np.zeros((len(t), 2))
+    for det, pan in ((-0.1, -0.7), (0.0, 0.0), (0.1, 0.7)):
+        ff = mtof(m + det)
+        v = np.zeros_like(t)
+        for k in range(1, min(14, int(13000 / ff)) + 1):
+            v += np.sin(2 * np.pi * (k * ff * t + rng.random())) / k * np.exp(-t * (1.6 + 1.3 * k))
+        out += stereo(v, pan)
+    ring = np.sin(2 * np.pi * f * 2 * t + 1.4 * np.exp(-t * 14) * np.sin(2 * np.pi * f * 6 * t)) * np.exp(-t * 9)
+    out += stereo(ring * 0.7, 0)
+    a = np.minimum(1, t / 0.003) * np.clip((dur + 0.18 - t) / 0.18, 0, 1)
+    return out * a[:, None] * 0.16 * level
+
+
+def music_peps():
+    from scipy.signal import sosfiltfilt
+
+    N = secs(FILM_END)
+    B = {k: np.zeros((N, 2)) for k in ("kick", "perc", "bass", "chords", "guitar", "hook", "piano", "fx")}
+    S = BEAT / 4
+    kicks = []
+    swing = lambda st: 0.012 if st % 2 else 0.0
+    cache = {}
+
+    def once(key, make):
+        """Un son identique n'est synthétisé qu'une fois."""
+        if key not in cache:
+            cache[key] = make()
+        return cache[key]
+
+    def k_at(tb, lvl=1.0):
+        add(B["kick"], once("kick", house_kick) * lvl, tb)
+        kicks.append((tb, lvl))
+
+    def clap_at(tb, lvl=1.0):
+        add(B["perc"], once("clap", lambda: reverb(clap(1.0), 0.18) + stereo(np.pad(snare(0.55), (0, secs(0.15))))) * lvl, tb)
+
+    def bars(s0, s1, first=0):
+        b, i = s0, 0
+        while b < s1 - 1e-6:
+            yield b, min(BAR, s1 - b), (first + i) % 4, i
+            b += BAR
+            i += 1
+
+    def drums(b, bl, kick_=1.0, claps=1.0, hats=1.0, opens=1.0, shake=0.0, ride=0.0):
+        for st in range(int(round(bl / S))):
+            at = b + st * S + swing(st)
+            if kick_ and st % 4 == 0:
+                k_at(b + st * S, kick_)
+            if claps and st % 8 == 4:
+                clap_at(b + st * S, claps)
+            if hats:
+                v = (0.55, 0.3, 0.7, 0.4)[st % 4] * hats
+                add(B["perc"], stereo(once("hat%d" % (st % 4), lambda: hat(False, 1.0)) * v, 0.25 if st % 2 else -0.25), at)
+            if opens and st % 4 == 2:
+                add(B["perc"], stereo(once("open", lambda: hat(True, 1.0)) * 0.75 * opens, 0.1), at)
+            if shake:
+                add(B["perc"], stereo(once("shake%d" % (st % 2), lambda: shaker(1.0)) * (1.0 if st % 4 == 2 else 0.6) * shake, -0.5), at)
+            if ride and st % 2 == 0:
+                add(B["perc"], stereo(once("ride", lambda: filt(noise(0.3), "bp", (5200, 11000)) * np.exp(-tl(0.3) * 11) * 0.22) * ride, 0.45), at)
+
+    # basse : (pas, durée, demi-tons). « roll » laisse la place à la grosse caisse, « walk » porte les couplets
+    BASS = {
+        "walk": [(0, 2, 0), (3, 2, 0), (6, 1.6, 12), (8, 1.6, 0), (11, 2, 0), (13, 1, 7), (14, 1.6, 12)],
+        "roll": [(2, 1, 0), (3, 1, 12), (6, 1.7, 0), (10, 1, 0), (11, 1, 12), (13, 1, 0), (14, 1.7, 7)],
+        "hold": [(0, 3.5, 0), (6, 1.6, 0), (8, 3.5, 0), (14, 1.6, 12)],
+    }
+
+    def bassline(b, bl, c, kind, lvl=1.0):
+        root = P_CHORDS[c][1]
+        for st, d, o in BASS[kind]:
+            if st * S < bl - 1e-6:
+                add(B["bass"], stereo(once((root + o, d, "b"), lambda: bounce_bass(root + o, d * S * 0.92)) * lvl), b + st * S + swing(st))
+
+    def stabs(b, bl, c, bright=1.0, lvl=1.0, high=False):
+        notes = P_CHORDS[c][0]
+        notes = notes + [notes[1] + 12, notes[2] + 12] if high else notes
+        for st, d in P_STABS:
+            if st * S < bl - 1e-6:
+                add(B["chords"], once((c, d, bright, high), lambda: saw_stab(notes, d * S, bright)) * lvl, b + st * S + swing(st))
+
+    def guitar(b, bl, c, lvl=1.0):
+        notes = [n + 12 for n in P_CHORDS[c][0][1:]]
+        for st, d, muted in ((0, 1.7, 0), (2, 0.8, 1), (3, 1.2, 0), (5, 0.7, 1), (6, 1.8, 0), (9, 0.7, 1), (10, 1.2, 0), (12, 0.7, 1), (13, 0.7, 1), (14, 1.6, 0)):
+            if st * S < bl - 1e-6:
+                g = once((c, st, "g"), lambda: strum(notes, d * S, bool(muted), st % 4 != 0, 0.6 if muted else 1.0))
+                add(B["guitar"], stereo(g, 0.45) * lvl, b + st * S + swing(st))
+                add(B["guitar"], stereo(g, -0.55) * 0.6 * lvl, b + st * S + swing(st) + 0.017)
+
+    def hook(b, bl, c, lvl=1.0, inst="lead", octave=0):
+        for st, m, d in P_HOOK[c]:
+            if st * S >= bl - 1e-6:
+                continue
+            if inst == "piano":
+                add(B["piano"], stereo(once((m, d, "p"), lambda: piano([m, m - 12], d * S + 0.7, 2.2, 5200)), 0.08) * lvl, b + st * S)
+            else:
+                add(B["hook"], once((m + octave, d, "h"), lambda: hook_note(m + octave, d * S)) * lvl, b + st * S + swing(st))
+
+    def roll(t0, t1, l0=0.25, l1=0.9):
+        """Roulement de caisse claire qui accélère jusqu'au plan suivant."""
+        t = t0
+        while t < t1 - 0.02:
+            f = (t - t0) / (t1 - t0)
+            add(B["perc"], stereo(once("snare", lambda: snare(1.0)) * (l0 + (l1 - l0) * f**1.5)), t)
+            t += BEAT / 2 if f < 0.45 else BEAT / 4 if f < 0.8 else BEAT / 8
+
+    def start(at, lvl=1.0):
+        add(B["fx"], hit(0.55 * lvl), at)
+        add(B["fx"], crash() * 0.9 * lvl, at)
+
+    def jump(s0, s1, c=1):
+        """Passage par le calendrier : le rythme continue, étouffé (voir le filtre plus bas), puis remonte."""
+        for b, bl, ci, i in bars(s0, s1, c):
+            stabs(b, bl, ci, 1.4, 1.0)
+            guitar(b, bl, ci, 0.7)
+            bassline(b, bl, ci, "hold", 0.8)
+            drums(b, bl, 0.0, 0.0, 0.6, 0.0, 0.8)
+        for q in range(int(round((s1 - s0) / BEAT)) - 1):
+            k_at(s0 + q * BEAT, 0.55)
+        roll(s0 + 0.5, s1)
+
+    # 0 - 3 : calendrier. Les accords sont déjà là, étouffés, et s'ouvrent jusqu'à la première image
+    for b, bl, c, i in bars(-1.0, 3.0, 2):
+        if b >= 0:
+            stabs(b, bl, c, 1.4, 1.0, True)
+            guitar(b, bl, c, 0.8)
+    stabs(0.0, 1.0, 0, 1.4, 0.9, True)
+    for q in range(5):
+        k_at(q * BEAT, 0.5 + 0.06 * q)
+    for q in range(12):
+        add(B["perc"], stereo(shaker(0.5 + 0.05 * q), -0.4), q * BEAT / 2 + BEAT / 4)
+    roll(1.5, 3.0, 0.15, 0.85)
+
+    # 3 - 5,5 : première image, on est tout de suite dans le rythme, puis premier passage
+    start(3.0, 0.9)
+    drums(3.0, 1.0, 1.0, 1.0, 0.9, 0.9)
+    stabs(3.0, 1.0, 0, 1.6)
+    guitar(3.0, 1.0, 0)
+    bassline(3.0, 1.0, 0, "walk")
+    hook(3.0, 1.0, 0, 0.9)
+    jump(4.0, 5.5)
+
+    # 5,5 - 10,5 : le début d'année. Guitare, basse, mélodie
+    start(5.5, 0.9)
+    for b, bl, c, i in bars(5.5, 10.5):
+        drums(b, bl, 1.0, 1.0, 1.0, 0.9, 0.5 if i else 0.0)
+        bassline(b, bl, c, "walk")
+        guitar(b, bl, c, 1.0)
+        stabs(b, bl, c, 1.2, 0.75)
+        hook(b, bl, c, 0.85 if i else 0.7)
+    jump(10.5, 12.0, 3)
+
+    # 12 - 16 : les courses, plus serré, la basse roule
+    start(12.0)
+    for b, bl, c, i in bars(12.0, 16.0):
+        drums(b, bl, 1.05, 1.05, 1.2, 1.0, 0.9)
+        bassline(b, bl, c, "roll", 1.05)
+        stabs(b, bl, c, 2.0, 1.0)
+        guitar(b, bl, c, 0.8)
+    roll(15.0, 16.0, 0.3, 0.9)
+
+    # 16 - 19,5 : la ligne d'arrivée, la mélodie en grand
+    start(16.0, 1.1)
+    for b, bl, c, i in bars(16.0, 19.5, 2):
+        drums(b, bl, 1.05, 1.1, 1.0, 1.1, 0.8, 0.8)
+        bassline(b, bl, c, "roll", 1.05)
+        stabs(b, bl, c, 2.2, 1.0, True)
+        hook(b, bl, c, 1.0)
+    jump(19.5, 21.0, 1)
+
+    # 21 - 25,5 : l'été. Plus d'air (guitare et piano devant), mais ça danse toujours
+    start(21.0, 0.8)
+    for b, bl, c, i in bars(21.0, 25.5):
+        drums(b, bl, 0.95, 0.85, 0.8, 0.9, 0.8)
+        bassline(b, bl, c, "walk", 0.9)
+        guitar(b, bl, c, 1.15)
+        hook(b, bl, c, 1.0, "piano")
+        stabs(b, bl, c, 1.0 + 0.5 * i, 0.5 + 0.15 * i)
+
+    # 25,5 - 27,5 : l'envol. La grosse caisse s'arrête, tout monte, puis un blanc
+    stabs(25.5, 2.0, 1, 2.4, 1.0, True)
+    guitar(25.5, 1.75, 1, 0.8)
+    hook(25.5, 1.75, 1, 0.8)
+    for q in range(4):
+        clap_at(25.5 + q * BEAT / 1, 0.7 + 0.08 * q)
+    roll(25.5, 27.3, 0.3, 1.0)
+    add(B["fx"], reverb(sweep_noise(1.75, 400, 9000, lambda x: x**1.6) * env_peak(1.75, 0.98, 2.2, 1) * 0.3, 0.3), 25.55)
+
+    # 27,5 - 35,5 : le drop. Tout le monde
+    start(27.5, 1.3)
+    add(B["fx"], crash() * 0.8, 31.5)
+    for b, bl, c, i in bars(27.5, 35.5):
+        drums(b, bl, 1.1, 1.15, 1.2, 1.15, 1.0, 1.0 if i >= 2 else 0.5)
+        bassline(b, bl, c, "roll", 1.1)
+        stabs(b, bl, c, 2.6, 1.15, True)
+        guitar(b, bl, c, 0.9)
+        hook(b, bl, c, 1.1)
+        if i >= 2:
+            hook(b, bl, c, 0.4, "lead", 12)
+        if i in (1, 3):
+            for j, f0 in enumerate((190, 160, 130, 100)):
+                add(B["perc"], stereo(tom(f0, 0.7), 0.4 - 0.25 * j), b + (12 + j) * S)
+    jump(35.5, 37.0, 1)
+
+    # 37 - 43,5 : l'automne et l'hiver, même énergie
+    start(37.0, 1.0)
+    for b, bl, c, i in bars(37.0, 43.5):
+        drums(b, bl, 1.05, 1.0, 1.0, 1.0, 0.8, 0.5 if i >= 2 else 0.0)
+        bassline(b, bl, c, "walk" if i < 2 else "roll", 1.0)
+        guitar(b, bl, c, 1.05)
+        stabs(b, bl, c, 1.6, 0.85, i >= 2)
+        hook(b, bl, c, 0.95)
+
+    # 43,5 - 47,5 : la dernière image. La mélodie passe au piano, le rythme reste dessous, puis on compte jusqu'à minuit
+    add(B["fx"], crash() * 0.6, 43.5)
+    for b, bl, c, i in bars(43.5, 47.5):
+        hook(b, bl, c, 1.15, "piano")
+        stabs(b, bl, c, 1.3 + 0.8 * i, 0.7 + 0.25 * i, True)
+        guitar(b, bl, c, 0.7)
+        drums(b, bl, 0.0, 0.0, 0.5 + 0.3 * i, 0.0, 0.8)
+        bassline(b, bl, c, "hold", 0.7)
+    for q in range(7):
+        k_at(43.5 + q * BEAT, 0.7 + 0.04 * q)
+    roll(45.5, 47.4, 0.15, 1.0)
+
+    # 47,5 : 2027. Une dernière mesure à fond, puis l'accord final
+    start(47.5, 1.3)
+    drums(47.5, 1.5, 1.1, 1.1, 1.1, 1.1, 1.0, 1.0)
+    bassline(47.5, 1.5, 0, "roll", 1.1)
+    stabs(47.5, 1.5, 0, 2.6, 1.15, True)
+    guitar(47.5, 1.5, 0, 0.9)
+    hook(47.5, 1.5, 0, 1.1)
+    k_at(49.0, 1.1)
+    clap_at(49.0, 1.0)
+    add(B["fx"], crash(), 49.0)
+    add(B["chords"], saw_stab([48, 55, 60, 64, 67, 72], 1.35, 5.0, 2.0), 49.0)
+    add(B["bass"], stereo(bounce_bass(36, 1.2) * np.exp(-tl(1.2) * 2)), 49.0)
+    add(B["hook"], hook_note(84, 1.2, 1.2), 49.0)
+
+    # mélange : chaque piste est réglée sur le drop, à un niveau cible (dB RMS)
+    a, b = secs(27.5), secs(35.5)
+    target = {"kick": -17.0, "perc": -21.0, "bass": -19.5, "chords": -17.5, "guitar": -23.5, "hook": -16.5}
+    for k, db in target.items():
+        B[k] *= 10 ** (db / 20) / np.sqrt((B[k][a:b] ** 2).mean() * 2 + 1e-12)
+    pa, pb = secs(21.0), secs(25.5)
+    B["piano"] *= 10 ** (-16.5 / 20) / np.sqrt((B["piano"][pa:pb] ** 2).mean() * 2 + 1e-12)
+    B["fx"] *= 0.18
+
+    # la grosse caisse creuse le reste (effet de pompe)
+    tt = np.arange(N) / SR
+    duck = np.ones(N)
+    for k, lv in kicks:
+        i = secs(k)
+        j = min(N, i + secs(0.45))
+        x = tt[i:j] - k
+        duck[i:j] = np.minimum(duck[i:j], 1 - lv * np.clip(1 - x / 0.3, 0, 1) ** 1.3)
+    duck = np.clip(duck, 0, 1)
+    pump = lambda amt: (1 - amt * (1 - duck))[:, None]
+    B["bass"] = filt(B["bass"] * pump(0.8), "highpass", 38)
+    B["chords"] = filt(B["chords"], "highpass", 160)
+    tonal = (
+        reverb(B["chords"], 0.3) * pump(0.7) * 1.15
+        + reverb(B["guitar"], 0.18) * pump(0.3)
+        + reverb(echo(B["hook"], 0.375, 0.25, 3, 4500), 0.28) * pump(0.4) * 1.15
+        + reverb(echo(B["piano"], 0.375, 0.2, 2, 4000), 0.3) * pump(0.4) * 1.15
+    )
+
+    # filtre qui se ferme sur le calendrier et se rouvre au plan suivant
+    pts = [(0, 500), (1.2, 900), (2.95, 16000)]
+    for s0, s1 in ((4.0, 5.5), (10.5, 12.0), (19.5, 21.0), (35.5, 37.0)):
+        pts += [(s0 - 0.01, 16000), (s0 + 0.12, 900), (s0 + 0.6, 1100), (s1 - 0.03, 14000), (s1, 16000)]
+    pts += [(43.49, 16000), (43.6, 2600), (45.5, 3200), (47.4, 15000), (47.5, 16000)]
+    lc = np.interp(tt, [p[0] for p in pts], np.log([p[1] for p in pts]))
+    freqs = [500, 900, 1600, 2900, 5200, 9500, 16000]
+    lf = np.log(freqs)
+    pos = np.interp(lc, lf, np.arange(len(freqs)))
+    body = tonal + B["bass"]
+    out = np.zeros_like(body)
+    for i, fc in enumerate(freqs):
+        w = np.clip(1 - np.abs(pos - i), 0, 1)
+        y = body if i == len(freqs) - 1 else sosfiltfilt(butter(1, fc, "lowpass", fs=SR, output="sos"), body, axis=0)
+        out += y * w[:, None]
+
+    mix = B["kick"] + B["perc"] + out + B["fx"]
+    gain = np.interp(tt, [0, 3, 3.01, 25.4, 25.5, 27.3, 27.5, 35.5, 37, 43.5, 43.6, 47.4, 47.5, 50.5], [1.0, 1.1, 1, 1, 1.0, 1.15, 1.12, 1.12, 1, 1, 0.95, 1.05, 1.12, 1.12])
+    g = np.ones(N)
+    for x0, x1 in ((27.33, 27.5), (47.4, 47.5)):  # petit blanc avant le drop et avant 2027
+        g[secs(x0) : secs(x1)] = np.linspace(1, 0.03, secs(x1) - secs(x0)) ** 2
+    mix = mix * (gain * g)[:, None]
+    return np.tanh(mix / np.max(np.abs(mix)) * 1.7)
+
+
 # ---------------------------------------------------------------- bruitages
 def whoosh(dur, f0, f1, f2, peak=0.55, pan_from=-0.6, pan_to=0.6, level=1.0):
     """Souffle : la fréquence monte de f0 à f1 jusqu'au pic, puis redescend vers f2."""
@@ -1741,13 +2118,13 @@ def main():
 
     import sys
 
-    style = sys.argv[1] if len(sys.argv) > 1 else "film"
-    m = {"film": music_film, "cine": music_cine, "rapinsta": music_rap_insta, "garage": music_garage, "dreamy": music_dreamy, "jeune": music_jeune, "rap": music_trap, "pop": music}[style]()
-    name = "film" if style == "film" else "demo"
+    style = sys.argv[1] if len(sys.argv) > 1 else "peps"
+    m = {"peps": music_peps, "film": music_film, "cine": music_cine, "rapinsta": music_rap_insta, "garage": music_garage, "dreamy": music_dreamy, "jeune": music_jeune, "rap": music_trap, "pop": music}[style]()
+    name = style if style in ("film", "peps") else "demo"
     tmp = os.path.join(ROOT, "public", "music", f"{name}.wav")
     write_wav(tmp, norm(m, 0.89))
     norm_f = "loudnorm=I=-14:TP=-1.5:LRA=11"
-    if style == "film":  # gain fixe + limiteur, pour garder les nuances
+    if style in ("film", "peps"):  # gain fixe + limiteur, pour garder les nuances
         out = subprocess.run(["ffmpeg", "-hide_banner", "-i", tmp, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
         lufs = float(out.split("Integrated loudness:")[1].split("I:")[1].split("LUFS")[0])
         norm_f = f"volume={-13.5 - lufs:.2f}dB,alimiter=limit=0.84:level=false:attack=3:release=80"
@@ -1756,6 +2133,8 @@ def main():
         check=True,
     )
     os.remove(tmp)
+    if style == "peps":  # les bruitages ne changent pas
+        return
 
     sfx = {
         "calendar-scroll": norm(calendar_scroll(), 0.6),
