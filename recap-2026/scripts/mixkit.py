@@ -2,7 +2,7 @@
 Prépare une vraie musique (Mixkit) pour le montage : télécharge le morceau, le met au tempo du film,
 et cale ses parties sur STORY.
 
-  python3 scripts/mixkit.py              les trois morceaux
+  python3 scripts/mixkit.py              tous les morceaux
   python3 scripts/mixkit.py forbidden    un seul
 
 Écrit public/music/mixkit-<nom>.mp3 (non versionné : la licence Mixkit autorise la musique dans une vidéo
@@ -20,9 +20,9 @@ import numpy as np
 from scipy.signal import butter, sosfilt
 
 SR = 44100
-BPM = 125  # identique à BPM dans src/config.ts
+BPM = 125  # tempo du film par défaut (BPM dans src/config.ts) ; film=140 : à rendre avec REMOTION_BPM=140
 OPEN = 3.0
-LENGTH = 48.5
+BEATS = 95.5  # durée du film après la première image, en temps
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 
 # parts : (temps du film où la partie commence, mesure du morceau). La 1re partie commence sur la première image,
@@ -31,6 +31,8 @@ TRACKS = {
     "forbidden": dict(id=1061, title="Forbidden, Michael Ramir C.", bpm=125, first=0.2445, parts=[(0, 2), (32, 22)], shelf=0),
     "tomorrow": dict(id=1095, title="Dance Like There's No Tomorrow, Michael Ramir C.", bpm=126, first=0.0045, parts=[(0, 8), (32, 20)], shelf=-3),
     "newyear": dict(id=927, title="This Our Year! (Happy New Year!), Michael Ramir C.", bpm=120, first=0.0395, parts=[(0, 5)], shelf=-3),
+    "speed": dict(id=369, title="Need for speed, Arulo", bpm=140, film=140, first=0.0, parts=[(0, 8), (44, 39)], shelf=-2),
+    "trizzy": dict(id=431, title="Young Trizzy 02, Arulo", bpm=140, film=140, first=0.0, parts=[(0, 8), (44, 31)], shelf=-2),
 }
 
 
@@ -45,15 +47,16 @@ def load(path, af="anull"):
 
 def build(name):
     T = TRACKS[name]
-    beat = 60 / BPM
-    ratio = BPM / T["bpm"]
+    bpm = T.get("film", BPM)
+    beat = 60 / bpm
+    ratio = bpm / T["bpm"]
     with tempfile.TemporaryDirectory() as tmp:
         src = os.path.join(tmp, "src.mp3")
         req = urllib.request.Request(f"https://assets.mixkit.co/music/{T['id']}/{T['id']}.mp3", headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=60) as r, open(src, "wb") as f:
             f.write(r.read())
         y = load(src, "anull" if ratio == 1 else f"rubberband=tempo={ratio:.6f}:transients=crisp")
-        n = int(LENGTH * SR)
+        n = int((OPEN + BEATS * beat) * SR)
         out = np.zeros((n, 2))
         x = int(0.008 * SR)  # fondu très court aux raccords
         for k, (b, bar) in enumerate(T["parts"]):

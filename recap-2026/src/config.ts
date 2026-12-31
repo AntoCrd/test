@@ -130,6 +130,7 @@ export const MUSIC = {
   /** Chemin relatif à public/. null = pas de musique.
    *  "music/mixkit-forbidden.mp3", "mixkit-tomorrow.mp3", "mixkit-newyear.mp3" : vraies musiques libres (licence Mixkit),
    *  préparées et calées par `python3 scripts/mixkit.py` (non versionnées), 125 BPM.
+   *  "music/mixkit-speed.mp3", "mixkit-trizzy.mp3" : instrus trap, 140 BPM (REMOTION_BPM=140 au rendu).
    *  Autre tempo : changer BPM dans TIMELINE (music/peps.mp3 = 132, music/film.mp3 = 120).
    *  Pour poster avec un son de la bibliothèque Instagram/TikTok : `npm run render -- --no-music`. */
   src: "music/mixkit-forbidden.mp3" as string | null,

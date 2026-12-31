@@ -78,7 +78,7 @@ Le début (`open`) est à 3 s. La fin se calcule toute seule à partir de la dur
 Année, noms des mois, jours de la semaine. La fin affiche l'année suivante.
 
 ### Le son
-- `MUSIC` : fichier dans `public/music/`, volume, fondu de fin. Trois vraies musiques de fête libres (licence Mixkit : vidéos sur les réseaux autorisées, sans crédit) sont récupérées et calées sur le montage par `python3 scripts/mixkit.py` ; elles ne sont pas dans le dépôt. Deux musiques originales sont aussi fournies, synthétisées par `scripts/demo-audio.py` (aucun sample, aucun droit) : `peps.mp3`, dansante (`BPM = 132` dans `config.ts`), et `film.mp3`, plus cinématique (`BPM = 120`). Pour les régénérer : `python3 scripts/demo-audio.py peps` ou `film` (numpy, scipy et ffmpeg nécessaires).
+- `MUSIC` : fichier dans `public/music/`, volume, fondu de fin. Trois vraies musiques de fête libres (licence Mixkit : vidéos sur les réseaux autorisées, sans crédit) sont récupérées et calées sur le montage par `python3 scripts/mixkit.py` ; elles ne sont pas dans le dépôt. Deux instrus trap (`speed`, `trizzy`) sont à 140 BPM : rendre avec `REMOTION_BPM=140` et `--music=music/mixkit-speed.mp3`. Deux musiques originales sont aussi fournies, synthétisées par `scripts/demo-audio.py` (aucun sample, aucun droit) : `peps.mp3`, dansante (`BPM = 132` dans `config.ts`), et `film.mp3`, plus cinématique (`BPM = 120`). Pour les régénérer : `python3 scripts/demo-audio.py peps` ou `film` (numpy, scipy et ffmpeg nécessaires).
 - `AMBIENCE` : les vrais sons, calés sur leur plan. `volume: 0` pour en couper un.
 - `SFX.volume` : les bruitages (0 = aucun). Ils sont placés dans `src/components/Sound.tsx` et suivent les timings.
 
