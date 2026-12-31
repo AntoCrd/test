@@ -59,10 +59,11 @@ Le seul texte de la vidéo est celui du calendrier : `CALENDAR` (année et noms 
 Les coupes : par défaut, les photos se partagent `open` → `wall` en accélérant. `CUTS.sequenceCuts` permet de forcer tes propres instants (un par photo de `SEQUENCE`).
 
 ### Musique de démo et bruitages
-- `public/music/demo.mp3` : musique originale de 30 s à 120 BPM, style jersey club / pop (grosse caisse qui rebondit, mélodie pluck en boucle, vocal chops aigus, 808, do majeur, sans paroles), synthétisée par `scripts/demo-audio.py` (aucun sample, aucun droit). Elle suit le montage : accroche filtrée pendant le calendrier, le beat tombe quand le 31 s'ouvre, le rebond jersey arrive à 11 s, montée jusqu'au mur de photos (le « drop » à 19 s), respiration sur la dernière photo, impact et accroche sur le « 2027 ». Autres versions : `python3 scripts/demo-audio.py rap` (trap) ou `pop` (dance).
+- `public/music/demo.mp3` : musique originale de 30 s à 120 BPM, synthétisée par `scripts/demo-audio.py` (aucun sample, aucun droit). Par défaut, ambiance « Insta 22 ans » : UK garage / house émotionnelle (accords de piano électrique chauds qui « pompent », batterie 2-step chaloupée, vocal chops découpés sans paroles, sub, léger souffle cassette et craquements de vinyle). Elle suit le montage : piano filtré pendant le calendrier, le groove démarre quand le 31 s'ouvre, les chops arrivent à 11 s, montée puis drop en quatre temps sur le mur de photos (19 s), respiration sur la dernière photo, accord ouvert sur le « 2027 ».
+- Autres ambiances : `python3 scripts/demo-audio.py dreamy` (chill / bedroom pop, demi-tempo), `jeune` (jersey club), `rap` (trap), `pop` (dance).
 - `public/sfx/` : bruitages courts (tics du calendrier, ouverture, montée vers le mur, fermeture, passage au 1er janvier, vue Année). `src/components/SoundEffects.tsx` les place automatiquement : si tu changes les timings, ils suivent. Les whooshes entre chaque photo sont désactivés par défaut (`SFX.transitions: false`).
 - `SFX.volume` dans `config.ts` règle les bruitages (0 = aucun) ; `MUSIC.volume` la musique.
-- Pour régénérer l'audio de démo : `python3 scripts/demo-audio.py` (version jeune), `rap` ou `pop` (nécessite numpy et scipy).
+- Pour régénérer l'audio de démo : `python3 scripts/demo-audio.py` (garage), ou avec `dreamy`, `jeune`, `rap`, `pop` (nécessite numpy et scipy).
 
 ### Ajouter la musique
 1. Mets le fichier dans `public/music/` (MP3, M4A ou WAV). Il remplace la musique de démo.

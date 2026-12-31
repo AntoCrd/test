@@ -732,6 +732,282 @@ def music_jeune():
     return np.tanh(mix * 1.1)
 
 
+# ---------------------------------------------------------------- effets « tape / vinyle »
+def crackle(dur, density=18, level=1.0):
+    """Craquements de vinyle discrets."""
+    n = np.zeros(secs(dur))
+    idx = rng.integers(0, len(n), int(dur * density))
+    n[idx] = rng.standard_normal(len(idx)) * rng.random(len(idx)) ** 3
+    n = filt(n, "bp", (800, 7000)) * 3 + filt(noise(dur), "bp", (1500, 6000)) * 0.004
+    return n * level
+
+
+def wobble(x, depth=0.0025, rate=0.45):
+    """Léger pleurage de cassette (vibrato lent) sur un bus stéréo."""
+    t = np.arange(len(x)) / SR
+    d = (depth * (1 + np.sin(2 * np.pi * rate * t)) + 0.6 * depth * (1 + np.sin(2 * np.pi * 1.7 * rate * t + 1))) * SR
+    pos = np.arange(len(x)) - d
+    out = np.empty_like(x)
+    for c in range(x.shape[1]):
+        out[:, c] = np.interp(pos, np.arange(len(x)), x[:, c], left=0)
+    return out
+
+
+def echo(x, time=0.375, fb=0.35, n=4, lp=3500):
+    out = x.copy()
+    tap = x
+    for i in range(1, n + 1):
+        tap = filt(tap, "lowpass", lp) * fb
+        sh = secs(time * i)
+        if sh >= len(x):
+            break
+        side = tap[:-sh] if sh else tap
+        if side.ndim == 2:
+            side = side[:, ::-1] if i % 2 else side
+        out[sh:] += side
+    return out
+
+
+def epiano(notes, dur, level=1.0, lp=3500):
+    """Piano électrique chaud (FM douce)."""
+    t = tl(dur)
+    out = np.zeros_like(t)
+    for m in notes:
+        f = mtof(m)
+        I = 1.2 * np.exp(-t * 3)
+        out += np.sin(2 * np.pi * f * t + I * np.sin(2 * np.pi * f * t)) * np.exp(-t * 1.2)
+        out += 0.25 * np.sin(2 * np.pi * 2 * f * t) * np.exp(-t * 3)
+    out = filt(out, "lowpass", lp)
+    return out * np.minimum(1, t / 0.005) * np.clip((dur - t) / 0.1, 0, 1) * 0.09 * level
+
+
+def sub(m, dur, level=1.0):
+    t = tl(dur)
+    v = np.sin(2 * np.pi * mtof(m) * t)
+    return np.tanh(v * 1.6) * np.minimum(1, t / 0.006) * np.clip((dur - t) / 0.04, 0, 1) * 0.42 * level
+
+
+# ---------------------------------------------------------------- version « Insta 22 ans » : UK garage / house émotionnelle
+# 120 BPM, la mineur avec septièmes (Am7 - Fmaj7 - Cmaj7 - G6) : accords de piano chauds
+# qui « pompent », batterie 2-step chaloupée, vocal chops découpés en rafales, sub, craquements de vinyle.
+G_CHORDS = [
+    ([57, 60, 64, 67, 72], 33),  # Am7 (add 9 haut)
+    ([53, 57, 60, 64, 69], 29),  # Fmaj7
+    ([48, 55, 59, 64, 67], 36),  # Cmaj7
+    ([55, 59, 62, 64, 71], 31),  # G6
+]
+SWING = 0.035  # retard des doubles croches paires (chaloupé garage)
+# chops : (pas, degré, voyelle, durée en pas) ; rafales = répétitions sur le même pas
+G_CHOPS = [(0, 4, "oh", 2), (3, 3, "ah", 1), (6, 4, "ee", 1), (7, 4, "ee", 1), (10, 2, "oh", 2), (13, 3, "ah", 1), (14, 4, "ee", 2)]
+
+
+def g_chord_at(t):
+    return G_CHORDS[int(np.floor((t + 1e-6 - OPEN) / BAR)) % 4]
+
+
+def music_garage():
+    N = secs(END)
+    drums = np.zeros((N, 2))
+    low = np.zeros((N, 2))
+    keys = np.zeros((N, 2))
+    voc = np.zeros((N, 2))
+    kicks = []
+    S = BEAT / 4
+
+    def sw(st):
+        return st * S + (SWING if st % 2 else 0)
+
+    def k_at(tb, lvl=1.0):
+        add(drums, kick(lvl), tb)
+        kicks.append(tb)
+
+    def chops(b, notes, lvl, lp=None, bar_i=0):
+        for st, deg, vw, d in G_CHOPS:
+            m = notes[deg % len(notes)] + 12
+            v = vox(m, d * S * 0.9, vw, lvl)
+            if lp:
+                v = filt(v, "lowpass", lp)
+            add(voc, stereo(v, -0.3 if st % 4 < 2 else 0.3), b + sw(st))
+        if bar_i % 2 == 1:  # rafale en fin de mesure
+            for r in range(4):
+                add(voc, stereo(vox(notes[4] + 12, S * 0.45, "ee", lvl * (0.6 + 0.1 * r)), 0.0), b + 3 * BEAT + r * S / 1)
+
+    def keys_bar(b, notes, bl, lvl, lp):
+        # accords posés + relances syncopées
+        add(keys, stereo(epiano(notes, bl + 0.2, lvl, lp), -0.1), b)
+        for st in (6, 11):
+            add(keys, stereo(epiano(notes[1:], 0.5, lvl * 0.55, lp), 0.15), b + sw(st))
+
+    # intro : piano filtré + craquements, un chop lointain, montée
+    notes = G_CHORDS[0][0]
+    add(keys, stereo(filt(epiano(notes, 2.2, 1.0, 1200), "lowpass", 1200), 0), 0.0)
+    add(keys, stereo(filt(epiano(G_CHORDS[3][0], 1.2, 0.9, 1600), "lowpass", 1600), 0), 2.0)
+    add(voc, reverb(filt(vox(notes[4] + 12, 0.4, "oh", 0.6), "lowpass", 1800), 0.5), 0.6)
+    add(voc, reverb(filt(vox(notes[3] + 12, 0.3, "ah", 0.5), "lowpass", 2000), 0.5), 1.35)
+    add(drums, reverb(sweep_noise(1.3, 500, 7000, lambda x: x**1.6) * env_peak(1.3, 0.97, 2, 1) * 0.35, 0.3), OPEN - 1.3)
+    for i in range(4):
+        add(drums, rim(0.5 + 0.12 * i), 2.5 + i * S * 2)
+
+    def section(s0, s1, kind):
+        b = s0
+        bar_i = 0
+        while b < s1 - 1e-6:
+            notes, root = g_chord_at(b)
+            bl = min(BAR, s1 - b)
+            lp = {"a": 2600, "b": 3500, "drop": 6000, "break": 1100, "soft": 1500}[kind]
+            keys_bar(b, notes, bl, 1.0 if kind != "soft" else 0.8, lp)
+            if kind == "drop":
+                add(keys, pad([n + 12 for n in notes[1:4]], bl, 3500, 0.9), b)
+            if kind in ("b", "drop"):
+                chops(b, notes, 0.85 if kind == "drop" else 0.7, None, bar_i)
+            elif kind in ("break", "soft"):
+                chops(b, notes, 0.45, 1600, 0)
+            if kind in ("a", "b", "drop"):
+                # 2-step : grosse caisse décalée ; drop : quatre temps
+                kpat = [0, 4, 8, 12] if kind == "drop" else ([0, 10] if bar_i % 2 == 0 else [0, 7, 10])
+                for st in kpat:
+                    k_at(b + sw(st), 1.0)
+                # sub sur les grosses caisses (garage) ou en croches (drop)
+                spat = [0, 3, 6, 10, 14] if kind == "drop" else kpat + [14]
+                for j, st in enumerate(spat):
+                    nxt = spat[j + 1] if j + 1 < len(spat) else 16
+                    add(low, sub(root + (12 if kind == "drop" and j == 3 else 0), (nxt - st) * S * 0.9, 0.9), b + sw(st))
+                for st in (4, 12):
+                    add(drums, clap(0.9), b + sw(st))
+                    add(drums, snare(0.35), b + sw(st))
+                add(drums, rim(0.45), b + sw(15 if bar_i % 2 else 7))
+                for st in range(16):
+                    if st % 2 == 1 or kind != "a":
+                        lvl = 0.9 if st % 4 == 2 else 0.45
+                        add(drums, stereo(hat(False, lvl), 0.2 if st % 2 else -0.2), b + sw(st))
+                    add(drums, stereo(shaker(0.5 if st % 2 else 0.25), 0.4), b + sw(st))
+                if kind != "a":
+                    add(drums, hat(True, 0.4), b + sw(10))
+            elif kind == "break":
+                k_at(b, 0.6)
+                add(low, filt(sub(root, bl, 0.6), "lowpass", 150), b)
+            b += BAR
+            bar_i += 1
+
+    section(OPEN, 11.0, "a")
+    section(11.0, 17.0, "b")
+    # montée : sub coupé, chops filtrés qui s'ouvrent, caisse claire qui accélère, puis silence avant le drop
+    for b, idx in ((17.0, 2), (18.0, 3)):
+        add(keys, stereo(filt(epiano(G_CHORDS[idx][0], 1.0, 1.0, 2500), "highpass", 300), 0), b)
+    t = 17.0
+    while t < WALL - 0.3:
+        rate = 0.25 if t < 18.0 else 0.125 if t < 18.4 else 0.0625
+        add(drums, snare(0.25 + 0.65 * (t - 17.0) / 1.7), t)
+        t += rate
+    for r in range(8):
+        add(voc, stereo(filt(vox(G_CHORDS[0][0][4] + 12, S * 0.45, "ee", 0.5 + 0.06 * r), "lowpass", 1500 + 700 * r), 0), 17.5 + r * S * 2)
+    add(drums, reverb(sweep_noise(1.6, 300, 9000, lambda x: x**1.7) * env_peak(1.6, 0.97, 2.2, 1) * 0.5, 0.3), 17.1)
+    add(voc, reverb(vox(G_CHORDS[0][0][4] + 12, 0.35, "oh", 0.9), 0.5), WALL - 0.35)
+
+    section(WALL, FINAL, "drop")
+    add(drums, crash(), WALL)
+    add(drums, boom(1.0), WALL)
+    section(FINAL, CLOSE, "break")
+    section(CLOSE, YEARVIEW, "soft")
+    add(drums, reverb(sweep_noise(0.9, 500, 8000, lambda x: x**2) * env_peak(0.9, 0.98, 2.5, 1) * 0.4, 0.3), YEARVIEW - 0.9)
+
+    # « 2027 » : accord ouvert, dernier chop, sub long, puis piano seul qui s'éteint
+    notes, root = G_CHORDS[0]
+    add(drums, crash(), YEARVIEW)
+    add(drums, boom(0.9), YEARVIEW)
+    k_at(YEARVIEW, 1.05)
+    tail = END - YEARVIEW
+    f = np.clip(1 - (tl(tail) - 0.9) / 1.6, 0, 1)
+    add(keys, stereo(epiano(notes + [notes[2] + 12], tail, 1.3, 4500) * f, 0), YEARVIEW)
+    add(keys, pad([n + 12 for n in notes[1:4]], tail, 3000, 0.9) * (f**1.5)[:, None], YEARVIEW)
+    add(low, sub(root, tail, 0.9) * f, YEARVIEW)
+    chops(YEARVIEW, notes, 0.8, None, 0)
+
+    duck = np.ones(N)
+    tt = np.arange(N) / SR
+    for k in kicks:
+        i = secs(k)
+        j = min(N, i + secs(0.4))
+        duck[i:j] = np.minimum(duck[i:j], 1 - 0.55 * np.exp(-(tt[i:j] - k) / 0.12))
+    keys = wobble(keys) * duck[:, None]
+    voc = echo(voc, 0.375, 0.3, 3) * (0.75 + 0.25 * duck)[:, None]
+    vinyl = stereo(crackle(END, 14, 0.5))
+    lift = np.ones(N)
+    lift[secs(WALL) : secs(FINAL)] = 1.1
+    mix = (drums * 0.85 + low + reverb(keys, 0.3) * 1.2 + reverb(voc, 0.3) * 0.75) * lift[:, None] + vinyl
+    return np.tanh(mix * 1.1)
+
+
+# ---------------------------------------------------------------- version « dreamy » : chill / bedroom pop, demi-tempo
+def music_dreamy():
+    N = secs(END)
+    drums = np.zeros((N, 2))
+    low = np.zeros((N, 2))
+    keys = np.zeros((N, 2))
+    arp = np.zeros((N, 2))
+    S = BEAT / 4
+    kicks = []
+
+    def k_at(tb, lvl=0.8):
+        add(drums, filt(kick(lvl), "lowpass", 2500), tb)
+        kicks.append(tb)
+
+    def bar(b, kind, bar_i):
+        notes, root = g_chord_at(b) if b >= OPEN else G_CHORDS[0]
+        lp = {"intro": 1400, "a": 2400, "b": 3200, "drop": 5000, "break": 1200, "soft": 1500}[kind]
+        add(keys, pad(notes[:4], BAR + 0.4, lp, 1.1), b)
+        add(keys, stereo(epiano(notes, BAR, 0.8, lp), 0), b)
+        if kind != "intro":
+            seq = [notes[0] + 12, notes[2] + 12, notes[4], notes[3] + 12, notes[1] + 12, notes[4] + 12, notes[2] + 12, notes[3] + 12]
+            for i, m in enumerate(seq):
+                v = pluck(m, 0.5, 0.9 if kind != "drop" else 1.4) * (0.55 if kind in ("break", "soft") else 0.8)
+                add(arp, stereo(filt(v, "lowpass", lp + 1500), -0.4 if i % 2 else 0.4), b + i * BEAT / 2)
+        if kind in ("a", "b", "drop"):
+            # demi-tempo : grosse caisse 1 et 3+, caisse claire sur le 3e temps
+            for st in ([0, 10] if kind != "drop" else [0, 6, 10]):
+                k_at(b + st * S)
+            add(drums, reverb(snare(0.6), 0.35), b + 8 * S)
+            add(drums, reverb(clap(0.4), 0.35), b + 8 * S)
+            for st in range(0, 16, 2 if kind == "a" else 1):
+                add(drums, stereo(hat(False, 0.5 if st % 4 == 0 else 0.3), 0.25), b + st * S)
+            add(low, sub(root, 1.4, 0.8), b)
+            add(low, sub(root, 0.6, 0.6), b + 10 * S)
+
+    bar(0.0, "intro", 0)
+    bar(2.0 - 1e-6, "intro", 1)
+    add(drums, reverb(sweep_noise(1.3, 400, 6000, lambda x: x**1.6) * env_peak(1.3, 0.97, 2, 1) * 0.3, 0.4), OPEN - 1.3)
+    for b0, b1, kind in ((OPEN, 11.0, "a"), (11.0, 17.0, "b"), (17.0, WALL, "break"), (WALL, FINAL, "drop"), (FINAL, CLOSE, "break"), (CLOSE, YEARVIEW, "soft")):
+        b = b0
+        i = 0
+        while b < b1 - 1e-6:
+            bar(b, kind, i)
+            b += BAR
+            i += 1
+    add(drums, reverb(sweep_noise(1.8, 300, 7000, lambda x: x**1.8) * env_peak(1.8, 0.97, 2.2, 1) * 0.45, 0.35), WALL - 1.8)
+    add(drums, crash(), WALL)
+    notes, root = G_CHORDS[0]
+    tail = END - YEARVIEW
+    f = np.clip(1 - (tl(tail) - 0.9) / 1.6, 0, 1)
+    add(drums, crash(), YEARVIEW)
+    k_at(YEARVIEW, 0.9)
+    add(keys, pad(notes, tail, 2500, 1.2) * (f**1.4)[:, None], YEARVIEW)
+    add(keys, stereo(epiano(notes + [notes[2] + 12], tail, 1.2, 4000) * f, 0), YEARVIEW)
+    add(low, sub(root, tail, 0.8) * f, YEARVIEW)
+
+    duck = np.ones(N)
+    tt = np.arange(N) / SR
+    for k in kicks:
+        i = secs(k)
+        j = min(N, i + secs(0.4))
+        duck[i:j] = np.minimum(duck[i:j], 1 - 0.35 * np.exp(-(tt[i:j] - k) / 0.12))
+    keys = wobble(keys, 0.004, 0.35) * duck[:, None]
+    arp = echo(wobble(arp, 0.003, 0.35), 0.375, 0.4, 4)
+    lift = np.ones(N)
+    lift[secs(WALL) : secs(FINAL)] = 1.1
+    mix = (drums * 0.8 + low + reverb(keys, 0.4) * 1.3 + reverb(arp, 0.35) * 0.9) * lift[:, None] + stereo(crackle(END, 20, 0.7))
+    return np.tanh(mix * 1.05)
+
+
 # ---------------------------------------------------------------- bruitages
 def whoosh(dur, f0, f1, f2, peak=0.55, pan_from=-0.6, pan_to=0.6, level=1.0):
     """Souffle : la fréquence monte de f0 à f1 jusqu'au pic, puis redescend vers f2."""
@@ -830,8 +1106,8 @@ def main():
 
     import sys
 
-    style = sys.argv[1] if len(sys.argv) > 1 else "jeune"
-    m = {"jeune": music_jeune, "rap": music_trap, "pop": music}[style]()
+    style = sys.argv[1] if len(sys.argv) > 1 else "garage"
+    m = {"garage": music_garage, "dreamy": music_dreamy, "jeune": music_jeune, "rap": music_trap, "pop": music}[style]()
     tmp = os.path.join(ROOT, "public", "music", "demo.wav")
     write_wav(tmp, norm(m, 0.89))
     subprocess.run(
