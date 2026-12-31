@@ -17,13 +17,14 @@ const noMusic = args.includes("--no-music");
 const every = Number(args.find((a) => a.startsWith("--every="))?.split("=")[1] ?? 2);
 const at = args.find((a) => a.startsWith("--at="))?.split("=")[1];
 const formats = (["vertical", "horizontal"] as const).filter((f) => args.includes(f) || !args.some((a) => a === "vertical" || a === "horizontal"));
+const chromiumOptions = { gl: "swangle" as const }; // WebGL, pour la caméra 3D dans les photos
 const browserExecutable = [process.env.REMOTION_BROWSER, "/opt/pw-browsers/chromium_headless_shell"].find((p) => p && fs.existsSync(p)) ?? null;
 
 (async () => {
   const serveUrl = await bundle({ entryPoint: path.join(root, "src/index.ts"), publicDir: path.join(root, "public") });
   for (const format of formats) {
     const inputProps = { format, music: !noMusic };
-    const composition = await selectComposition({ serveUrl, id: "Recap", inputProps, browserExecutable });
+    const composition = await selectComposition({ serveUrl, id: "Recap", inputProps, browserExecutable, chromiumOptions });
     if (stills) {
       const dir = path.join(root, "out/stills", format);
       fs.mkdirSync(dir, { recursive: true });
@@ -31,7 +32,7 @@ const browserExecutable = [process.env.REMOTION_BROWSER, "/opt/pw-browsers/chrom
       for (const s of times) {
         const frame = Math.min(composition.durationInFrames - 1, Math.round(s * TIMELINE.fps));
         const output = path.join(dir, `t${s.toFixed(2).padStart(5, "0")}.png`);
-        await renderStill({ serveUrl, composition, inputProps, frame, output, browserExecutable, scale: 0.5 });
+        await renderStill({ serveUrl, composition, inputProps, frame, output, browserExecutable, chromiumOptions, scale: 0.5 });
         console.log(`${format} ${s}s -> ${path.relative(root, output)}`);
       }
     } else {
@@ -48,6 +49,7 @@ const browserExecutable = [process.env.REMOTION_BROWSER, "/opt/pw-browsers/chrom
         audioCodec: "aac",
         outputLocation,
         browserExecutable,
+        chromiumOptions,
         offthreadVideoCacheSizeInBytes: 1024 * 1024 * 1024, // évite de saturer la mémoire (beaucoup de vidéos)
         onProgress: ({ progress }) => {
           const p = Math.floor(progress * 20);

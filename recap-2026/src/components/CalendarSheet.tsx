@@ -57,7 +57,9 @@ export const CalendarSheet: React.FC<{
   today?: { m: number; d: number; p: number };
   /** Jour visé : contour blanc (0..1). */
   aim?: { key: string; p: number };
-}> = ({ L, S, blur, photos = false, today, aim }) => {
+  /** Photo montrée dans un jour à la place de sa vignette. */
+  swap?: { key: string; src: string };
+}> = ({ L, S, blur, photos = false, today, aim, swap }) => {
   const c = L.calendar;
   const g = calGeometry(L);
   const filterId = `vblur-${L.W}`;
@@ -114,7 +116,7 @@ export const CalendarSheet: React.FC<{
                     <React.Fragment key={d}>
                       {withPhoto && (
                         <div style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, borderRadius: radius, overflow: "hidden" }}>
-                          <Img src={thumbUrl(key)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", filter: "brightness(0.82)" }} />
+                          <Img src={swap?.key === key ? swap.src : thumbUrl(key)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", filter: "brightness(0.82)" }} />
                         </div>
                       )}
                       {aim && aim.key === key && aim.p > 0 && (

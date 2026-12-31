@@ -1,16 +1,27 @@
 import React from "react";
-import { AbsoluteFill, Easing } from "remotion";
-import { CalendarJump, COLORS, Shot, TIMELINE } from "../config";
+import { AbsoluteFill, Easing, staticFile } from "remotion";
+import { CalendarJump, COLORS, LETTERBOX, Shot, TIMELINE } from "../config";
 import type { Layout, Rect } from "../layout";
 import { CalendarSheet, calGeometry, parseDay } from "../components/CalendarSheet";
 import { Media } from "../components/Media";
-import { clamp01, lerp, lerpRect, lerpScale, prog, spr } from "../lib/anim";
-import { DIVE, jumpAfter, jumpBefore, JUMPS, playFrom, playTo, SHOTS, SHRINK, Timed } from "../lib/story";
+import { ScreenShot } from "../components/ScreenShot";
+import { MEDIA } from "../media.generated";
+import { clamp01, easeInOut, easeOut, lerp, lerpRect, lerpScale, prog, spr } from "../lib/anim";
+import { DIVE, jumpAfter, jumpBefore, JUMPS, nextShot, playFrom, playTo, SHOTS, startOf, SHRINK, Timed } from "../lib/story";
 
 const tuck = Easing.bezier(0.5, 0, 0.15, 1);
 const plunge = Easing.bezier(0.7, 0, 0.2, 1);
 const scrollEase = Easing.bezier(0.6, 0, 0.15, 1);
 const CAM_Z = 2.6; // zoom du calendrier quand on est tout près d'un jour
+
+/** Le cadre de l'image à l'instant t, entre les bandes cinéma. */
+const frameRect = (L: Layout, t: number): Rect => {
+  const max = L.W > L.H ? LETTERBOX.horizontal : LETTERBOX.vertical;
+  const open = startOf(LETTERBOX.openAt);
+  const close = startOf(LETTERBOX.closeAt);
+  const b = max * (1 - prog(t, open - 0.02, open + 0.45, easeOut) + prog(t, close - 0.1, close + 0.9, easeInOut));
+  return { x: 0, y: b, w: L.W, h: L.H - 2 * b };
+};
 
 /** Position du calendrier et de la caméra pendant un passage par le calendrier. */
 const jumpState = (L: Layout, x: Timed<CalendarJump>, t: number) => {
@@ -50,13 +61,16 @@ const Framed: React.FC<{ L: Layout; r: Rect; radius: number; dim: number; shot: 
 /** L'histoire : les plans, et les passages par le calendrier entre les chapitres. */
 export const Story: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fps }) => {
   const T = TIMELINE;
-  const full: Rect = { x: 0, y: 0, w: L.W, h: L.H };
+  const full = frameRect(L, t);
   const jump = JUMPS.find((x) => t >= x.start && t < x.end);
 
   if (jump) {
     const st = jumpState(L, jump, t);
     const before = SHOTS.find((x) => jumpAfter(x) === jump);
     const after = SHOTS.find((x) => jumpBefore(x) === jump);
+    // le jour garde la photo qui vient de s'y ranger
+    const src = before ? MEDIA[before.step.id].src : "";
+    const swap = src.endsWith(".jpg") ? { key: jump.step.from, src: staticFile(src) } : undefined;
     const aim = spr(t, jump.end - DIVE - 0.22, fps, { damping: 20, stiffness: 260 });
     return (
       <AbsoluteFill style={{ background: COLORS.background }}>
@@ -68,7 +82,7 @@ export const Story: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, f
             transform: `translate(${L.W / 2}px, ${L.H / 2}px) scale(${st.cam.s}) translate(${-st.cam.px}px, ${-st.cam.py}px)`,
           }}
         >
-          <CalendarSheet L={L} S={st.S} blur={st.blur} photos aim={{ key: jump.step.to, p: aim }} />
+          <CalendarSheet L={L} S={st.S} blur={st.blur} photos aim={{ key: jump.step.to, p: aim }} swap={swap} />
         </div>
         {before && st.out < 1 && (
           <Framed L={L} r={lerpRect(full, st.cellA, st.out)} radius={st.radius * clamp01(st.out * 4)} dim={st.out} shot={before.step} t={t} from={playFrom(before)} to={playTo(before)} />
@@ -81,9 +95,16 @@ export const Story: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, f
   }
 
   const cur = SHOTS.find((x) => t >= x.start && t < x.end) ?? SHOTS[t < T.open ? 0 : SHOTS.length - 1];
+  const next = cur.step.screen ? nextShot(cur) : null;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <Media shot={cur.step} W={L.W} H={L.H} t={t} from={playFrom(cur)} to={playTo(cur)} />
+      <div key={cur.k} style={{ position: "absolute", left: full.x, top: full.y, width: full.w, height: full.h, overflow: "hidden" }}>
+        {next ? (
+          <ScreenShot shot={cur.step} next={{ shot: next.step, from: playFrom(next), to: playTo(next) }} W={full.w} H={full.h} t={t} start={cur.start} end={cur.end} />
+        ) : (
+          <Media shot={cur.step} W={full.w} H={full.h} t={t} from={playFrom(cur)} to={playTo(cur)} />
+        )}
+      </div>
     </AbsoluteFill>
   );
 };

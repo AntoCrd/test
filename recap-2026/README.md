@@ -9,7 +9,7 @@ Le fil rouge est le calendrier iOS, seul texte de la vidéo :
 
 1. il défile de janvier au 31 décembre, et le 31 s'ouvre sur un prologue ;
 2. l'année se rembobine, puis se revit dans l'ordre, par chapitres. Entre deux chapitres, la photo se range dans son jour, le calendrier défile, on plonge dans un autre jour ;
-3. la première image revient et se referme sur le 31 décembre ;
+3. on revient au lieu du prologue, et la dernière image se referme sur le 31 décembre ;
 4. l'année 2026, remplie de photos, devient 2027, vide.
 
 ## Installation
@@ -39,6 +39,7 @@ Le dépôt est public : `public/media/` (photos, vidéos, vignettes, sons réels
 
 ```
 public/media/photos/<id>.jpg     photos (3000 px maximum)
+public/media/depth/<id>.png      profondeur des photos (blanc = proche), pour la caméra 3D
 public/media/videos/<id>.mp4     extraits courts, H.264, sans son
 public/media/thumbs/MM-JJ.jpg    vignettes du calendrier (240×320), une par jour
 public/media/amb/<id>.wav        vrais sons de certaines vidéos
@@ -59,7 +60,10 @@ Une liste de plans, dans l'ordre. Un plan :
 - `beats` : la durée. 1 beat = 0,5 s ;
 - `c` : le point à garder au centre en vertical (0 à 1, de gauche à droite et de haut en bas) ; `ch` : pareil en horizontal ;
 - `to` : la caméra glisse de `c` à `to`, pour une photo large en vertical ;
-- `move` : `in` (avance), `out` (recule), `punch` (petit coup de zoom), `rush` (fonce), `still` (fixe) ;
+- `move` : `in` (la caméra avance), `out` (recule), `left` / `right` (glisse), `punch` (se pose sur le beat), `rush` (fonce), `still` (fixe) ;
+- `depth` : force du relief (1 = normal, 0 = photo à plat). À baisser si une photo se déforme ;
+- `aim` : point visé par la caméra, si ce n'est pas le centre du cadre ;
+- `screen` : la photo montre un écran, le plan suivant y est projeté et la caméra entre dedans ;
 - `speed` : vitesse d'une vidéo.
 
 Un passage par le calendrier : `{ from: "05-14", to: "05-23", beats: 3 }` (mois-jour).
@@ -70,6 +74,11 @@ Un passage par le calendrier : `{ from: "05-14", to: "05-23", beats: 3 }` (mois-
 
 **Ajouter une vidéo** : convertis d'abord un extrait un peu plus long que le plan, par exemple
 `ffmpeg -ss 5 -t 3 -i IMG_1234.MOV -an -vf "scale=1080:-2,fps=60" -c:v libx264 -crf 18 -pix_fmt yuv420p public/media/videos/x.mp4`
+
+**Après un changement de photo**, recalcule sa profondeur : voir `scripts/depth.py`.
+
+### Les bandes cinéma : `LETTERBOX`
+Hauteur des bandes noires, par format (0 = plein écran). Elles s'ouvrent au début du plan `openAt` et reviennent au plan `closeAt`.
 
 ### Les timings : `TIMELINE`
 Le début (`open`) est à 3 s. La fin se calcule toute seule à partir de la durée de `STORY`. La musique, elle, est composée pour ce découpage précis : si tu changes la durée totale d'un chapitre, garde le même nombre de beats, ou adapte `music_film` dans `scripts/demo-audio.py`.
