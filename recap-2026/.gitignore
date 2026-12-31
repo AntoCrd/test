@@ -8,6 +8,7 @@ public/media/
 public/videos/
 # musiques Mixkit : utilisables dans une vidéo, pas redistribuables seules (scripts/mixkit.py les récupère)
 public/music/mixkit-*.mp3
+public/music/perso*.mp3
 out/*.mp4
 public/media-src/
 out/propositions/

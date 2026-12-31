@@ -4,6 +4,9 @@ et cale ses parties sur STORY.
 
   python3 scripts/mixkit.py              tous les morceaux
   python3 scripts/mixkit.py forbidden    un seul
+  python3 scripts/mixkit.py titre.mp3 140 0.055 8
+      un fichier à soi : tempo, premier temps du morceau (s), mesure qui tombe sur la première image
+      -> public/music/perso.mp3 (non versionné), à rendre avec REMOTION_BPM=<tempo> --music=music/perso.mp3
 
 Écrit public/music/mixkit-<nom>.mp3 (non versionné : la licence Mixkit autorise la musique dans une vidéo
 publiée sur les réseaux, pas la redistribution du fichier seul). Licence : https://mixkit.co/license/#musicFree
@@ -51,10 +54,12 @@ def build(name):
     beat = 60 / bpm
     ratio = bpm / T["bpm"]
     with tempfile.TemporaryDirectory() as tmp:
-        src = os.path.join(tmp, "src.mp3")
-        req = urllib.request.Request(f"https://assets.mixkit.co/music/{T['id']}/{T['id']}.mp3", headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=60) as r, open(src, "wb") as f:
-            f.write(r.read())
+        src = T.get("file")
+        if not src:
+            src = os.path.join(tmp, "src.mp3")
+            req = urllib.request.Request(f"https://assets.mixkit.co/music/{T['id']}/{T['id']}.mp3", headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=60) as r, open(src, "wb") as f:
+                f.write(r.read())
         y = load(src, "anull" if ratio == 1 else f"rubberband=tempo={ratio:.6f}:transients=crisp")
         n = int((OPEN + BEATS * beat) * SR)
         out = np.zeros((n, 2))
@@ -78,7 +83,7 @@ def build(name):
         ffmpeg("-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", _raw(out, tmp), "-c:a", "pcm_f32le", wav)
         info = subprocess.run(["ffmpeg", "-hide_banner", "-i", wav, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
         lufs = float(info.split("Integrated loudness:")[1].split("I:")[1].split("LUFS")[0])
-        dst = os.path.join(ROOT, "public", "music", f"mixkit-{name}.mp3")
+        dst = os.path.join(ROOT, "public", "music", "perso.mp3" if T.get("file") else f"mixkit-{name}.mp3")
         ffmpeg("-i", wav, "-af", f"volume={-13.8 - lufs:.2f}dB,alimiter=limit=0.84:level=false:attack=3:release=80", "-ar", str(SR), "-b:a", "256k", dst)
     print(f"{name} : {T['title']}, gain {-13.8 - lufs:.1f} dB")
 
@@ -90,5 +95,10 @@ def _raw(x, tmp):
 
 
 if __name__ == "__main__":
-    for n in sys.argv[1:] or TRACKS:
-        build(n)
+    if len(sys.argv) == 5 and os.path.isfile(sys.argv[1]):
+        f, bpm, first, bar = sys.argv[1:]
+        TRACKS["perso"] = dict(file=f, title=os.path.basename(f), bpm=float(bpm), film=float(bpm), first=float(first), parts=[(0, int(bar))], shelf=0)
+        build("perso")
+    else:
+        for n in sys.argv[1:] or TRACKS:
+            build(n)
