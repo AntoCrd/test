@@ -8,7 +8,7 @@ const mix = (hex: string, to: string, k: number) => {
 };
 
 /** SVG du visuel de remplacement (lumières floues + bokeh), en attendant les vraies photos. */
-export const placeholderSvg = (def: PhotoDef["placeholder"], size = 1200) => {
+export const placeholderSvg = (def: NonNullable<PhotoDef["placeholder"]>, size = 1200) => {
   const r = rng(def.seed);
   const [sky, back, front, sun] = def.colors;
   const sunX = 200 + r() * 600;

@@ -18,7 +18,7 @@ const Shot: React.FC<{ id: PhotoId; k: number; t: number }> = ({ id, k, t }) => 
   const fast = e - s < 0.38;
   return (
     <AbsoluteFill style={{ transform: `scale(${(fast ? 1.06 : 1.02) + (fast ? 0.03 : 0.07) * u}) translateX(${dir * (u - 0.5) * 1.6}%)` }}>
-      <PhotoContent id={id} large />
+      <PhotoContent id={id} large from={s} />
     </AbsoluteFill>
   );
 };

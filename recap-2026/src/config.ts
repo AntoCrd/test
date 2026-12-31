@@ -17,39 +17,46 @@ export type Focal = { x: number; y: number }; // 0..1, (0.5, 0.5) = centre
 export type PlaceholderKind = "hills" | "sea" | "city" | "mountain";
 
 export type PhotoDef = {
-  /** Chemin relatif à public/, ex. "photos/janvier.jpg". null = visuel de remplacement. */
+  /** Chemin relatif à public/ : une photo ("photos/x.jpg") ou une vidéo ("videos/x.mp4", jouée sans son). null = visuel de remplacement. */
   src: string | null;
   /** Point focal pour le recadrage "cover" (0..1). Centre par défaut. */
   focal?: Focal;
   /** Visuel de remplacement (public/placeholders/<id>.jpg) utilisé tant que src est null. */
-  placeholder: { kind: PlaceholderKind; colors: [string, string, string, string]; seed: number };
+  placeholder?: { kind: PlaceholderKind; colors: [string, string, string, string]; seed: number };
 };
 
 // ------------------------------------------------------------
-//  PHOTOS
-//  Pour utiliser une vraie photo : mets le fichier dans public/photos/
-//  et remplace `src: null` par `src: "photos/mon-fichier.jpg"`.
-//  colors des remplacements = [ciel, plan arrière, plan avant, soleil]
+//  PHOTOS ET VIDÉOS (album iCloud, classées par date)
+//  Une photo : mets le fichier dans public/photos/ ; une vidéo : un extrait court (3 s)
+//  dans public/videos/, il est joué sans son depuis son début.
+//  focal = le point important de l'image, pour le recadrage (x, y de 0 à 1).
 // ------------------------------------------------------------
 export const PHOTOS = {
-  jan: { src: null, placeholder: { kind: "mountain", colors: ["#DCE5EE", "#A9BCCE", "#7F96AD", "#F6F1E6"], seed: 1 } },
-  feb: { src: null, placeholder: { kind: "city", colors: ["#E8DFE6", "#C2B0BE", "#94808F", "#F4E6D8"], seed: 2 } },
-  mar: { src: null, placeholder: { kind: "hills", colors: ["#E3EBDD", "#B9CCA9", "#8DA67A", "#F5EFD9"], seed: 3 } },
-  apr: { src: null, placeholder: { kind: "hills", colors: ["#F3E4E4", "#D7B5B4", "#A98583", "#FBF1E3"], seed: 4 } },
-  may: { src: null, placeholder: { kind: "sea", colors: ["#DDEAF0", "#9EC1D1", "#6F98AD", "#FBF3DF"], seed: 5 } },
-  jun: { src: null, placeholder: { kind: "hills", colors: ["#F2EBD6", "#D5C38F", "#A8955E", "#FFF6DE"], seed: 6 } },
-  jul: { src: null, placeholder: { kind: "sea", colors: ["#D4E8EF", "#7FB5C9", "#4F8BA3", "#FFF0D1"], seed: 7 } },
-  aug: { src: null, placeholder: { kind: "sea", colors: ["#F5E1CF", "#E2B48E", "#B9825C", "#FFF4E2"], seed: 8 } },
-  sep: { src: null, placeholder: { kind: "city", colors: ["#EDE6DA", "#C8B89F", "#9A876C", "#F9EFDC"], seed: 9 } },
-  oct: { src: null, placeholder: { kind: "hills", colors: ["#F1E2D3", "#D6A57E", "#A9724E", "#FBEBD6"], seed: 10 } },
-  nov: { src: null, placeholder: { kind: "mountain", colors: ["#E2E1E4", "#B6B3BC", "#8B8794", "#F2EEE8"], seed: 11 } },
-  dec: { src: null, placeholder: { kind: "city", colors: ["#DCDDEA", "#A9AAC4", "#76789A", "#F3EAD6"], seed: 12 } },
-
-  // Photos en plus pour le montage.
-  best1: { src: null, placeholder: { kind: "sea", colors: ["#D8EBF2", "#86BCCF", "#5893AA", "#FFF2D6"], seed: 25 } },
-  best2: { src: null, placeholder: { kind: "hills", colors: ["#F3E5D6", "#DBAC84", "#AE7752", "#FCEEDB"], seed: 27 } },
-  best3: { src: null, placeholder: { kind: "city", colors: ["#E1E2EA", "#B2B4C6", "#80839C", "#F4ECDF"], seed: 22 } },
-  best4: { src: null, placeholder: { kind: "mountain", colors: ["#E4EAF0", "#B4C3D1", "#8597A9", "#F8F4EC"], seed: 21 } },
+  m01: { src: "photos/m01.jpg" }, // janv.
+  m02: { src: "photos/m02.jpg" }, // janv.
+  m03: { src: "photos/m03.jpg", focal: { x: 0.5, y: 0.45 } }, // févr.
+  m04: { src: "photos/m04.jpg", focal: { x: 0.42, y: 0.62 } }, // févr.
+  m05: { src: "videos/m05.mp4" }, // févr. (vidéo)
+  m06: { src: "photos/m06.jpg", focal: { x: 0.5, y: 0.6 } }, // févr.
+  m07: { src: "photos/m07.jpg" }, // mars
+  m08: { src: "photos/m08.jpg" }, // avr.
+  m09: { src: "videos/m09.mp4" }, // avr. (vidéo)
+  m10: { src: "videos/m10.mp4" }, // mai (vidéo)
+  m11: { src: "photos/m11.jpg", focal: { x: 0.45, y: 0.38 } }, // mai
+  m12: { src: "photos/m12.jpg" }, // mai
+  m13: { src: "photos/m13.jpg", focal: { x: 0.45, y: 0.5 } }, // mai
+  m14: { src: "photos/m14.jpg", focal: { x: 0.5, y: 0.45 } }, // juin
+  m15: { src: "photos/m15.jpg", focal: { x: 0.55, y: 0.6 } }, // juin
+  m16: { src: "videos/m16.mp4" }, // juil. (vidéo)
+  m17: { src: "photos/m17.jpg", focal: { x: 0.45, y: 0.55 } }, // juil.
+  m18: { src: "photos/m18.jpg" }, // juil.
+  m19: { src: "videos/m19.mp4" }, // août (vidéo)
+  m20: { src: "photos/m20.jpg", focal: { x: 0.55, y: 0.6 } }, // août
+  m21: { src: "photos/m21.jpg", focal: { x: 0.5, y: 0.45 } }, // nov.
+  m22: { src: "videos/m22.mp4" }, // nov. (vidéo)
+  m23: { src: "photos/m23.jpg", focal: { x: 0.5, y: 0.45 } }, // nov.
+  m24: { src: "videos/m24.mp4" }, // nov. (vidéo)
+  m25: { src: "photos/m25.jpg", focal: { x: 0.5, y: 0.35 } }, // déc.
 } satisfies Record<string, PhotoDef>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -61,19 +68,16 @@ export type PhotoId = keyof typeof PHOTOS;
 //  une même photo peut revenir.
 // ------------------------------------------------------------
 export const SEQUENCE: PhotoId[] = [
-  "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug",
-  "sep", "oct", "nov", "best1", "best2", "best3", "best4", "jan",
-  "mar", "may", "jul", "sep", "nov", "feb", "apr", "jun",
-  "aug", "oct", "best1", "best2", "best3", "best4", "jul", "may",
-  "jun", "aug",
+  "m01", "m02", "m03", "m04", "m05", "m06", "m07", "m08", "m09", "m10", "m11", "m12", "m13",
+  "m14", "m15", "m16", "m17", "m18", "m19", "m20", "m21", "m22", "m23", "m24", "m25",
 ];
 
 /** Le drop (TIMELINE.wall → final) : tes meilleures photos en plein écran, une par beat,
  *  chacune avec un petit zoom qui claque. La première tient un peu plus longtemps (l'impact). */
-export const DROP_PHOTOS: PhotoId[] = ["best1", "jul", "best2", "aug", "best4", "jun", "may"];
+export const DROP_PHOTOS: PhotoId[] = ["m17", "m11", "m22", "m18", "m21", "m19", "m20"];
 
 /** Dernière photo, celle qui se referme sur le 1er janvier. */
-export const FINAL_PHOTO: PhotoId = "best3";
+export const FINAL_PHOTO: PhotoId = "m25";
 
 // ------------------------------------------------------------
 //  TRANSITIONS (choisies selon la durée du plan, à tour de rôle)

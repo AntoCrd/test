@@ -37,7 +37,7 @@ export const Drop: React.FC<{ L: Layout; t: number; fps: number }> = ({ t, fps }
   return (
     <AbsoluteFill style={{ background: COLORS.background }}>
       <AbsoluteFill style={{ transform: `scale(${scale}) translateX(${dir * (u - 0.5) * 1.2}%)`, filter: `brightness(${expo.toFixed(3)})` }}>
-        <PhotoContent id={DROP_PHOTOS[k]} large />
+        <PhotoContent id={DROP_PHOTOS[k]} large from={s} />
       </AbsoluteFill>
       {flash > 0 && <AbsoluteFill style={{ background: COLORS.today, opacity: flash }} />}
     </AbsoluteFill>

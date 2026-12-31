@@ -12,14 +12,14 @@ import sharp from "sharp";
 import { PHOTOS } from "../src/config";
 
 const root = path.resolve(__dirname, "..");
-const MIN_SIDE = 1080;
+const MIN_SIDE = 900; // en dessous, la photo est affichée en plus petit, sur un fond flou
 const BLUR_THRESHOLD = 45;
 
 (async () => {
   const flagged: string[] = [];
   const used = new Set<string>();
   for (const [id, def] of Object.entries(PHOTOS)) {
-    if (!def.src) continue;
+    if (!def.src || def.src.endsWith(".mp4")) continue;
     const file = path.join(root, "public", def.src);
     used.add(path.resolve(file));
     if (!fs.existsSync(file)) {
@@ -49,7 +49,7 @@ const BLUR_THRESHOLD = 45;
     if (variance < BLUR_THRESHOLD) problems.push(`semble floue (netteté ${variance.toFixed(0)} < ${BLUR_THRESHOLD})`);
     if (problems.length) {
       flagged.push(id);
-      console.warn(`⚠️  ${id} (${def.src}) : ${problems.join(", ")} → pas utilisée en grand`);
+      console.warn(`⚠️  ${id} (${def.src}) : ${problems.join(", ")} → affichée en plus petit, sur un fond flou`);
     } else {
       console.log(`✓ ${id} (${def.src}) ${w}×${h}, netteté ${variance.toFixed(0)}`);
     }
@@ -62,6 +62,6 @@ const BLUR_THRESHOLD = 45;
   if (used.size === 0) console.log("Aucune photo déclarée (src: null partout) : la vidéo utilise les visuels de remplacement.");
   fs.writeFileSync(
     path.join(root, "src/photo-report.generated.ts"),
-    `// Fichier généré par \`npm run check-photos\` : ne pas modifier à la main.\n// Photos trop petites ou floues : elles ne sont pas utilisées en grand.\nexport const NOT_FOR_LARGE: string[] = ${JSON.stringify(flagged)};\n`,
+    `// Fichier généré par \`npm run check-photos\` : ne pas modifier à la main.\n// Photos trop petites ou floues : affichées en plus petit, sur un fond flou.\nexport const NOT_FOR_LARGE: string[] = ${JSON.stringify(flagged)};\n`,
   );
 })();

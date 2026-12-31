@@ -2,3 +2,7 @@ node_modules
 out/stills
 out/*.png
 __pycache__
+# médias perso (le dépôt est public) et rendus qui les contiennent
+public/photos/
+public/videos/
+out/*.mp4

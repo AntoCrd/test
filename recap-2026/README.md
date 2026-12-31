@@ -31,6 +31,11 @@ Ordre conseillé après une modification : `npm run check-photos && npm run beat
 
 ## Tout se règle dans `src/config.ts`
 
+### Vidéos
+Une entrée de `PHOTOS` peut être une vidéo : `src: "videos/x.mp4"`. Mets dans `public/videos/` un extrait court (3 s, H.264), il est joué sans son, depuis son début, à chaque fois que le plan apparaît. Les vidéos iPhone (HEVC) doivent être converties, par exemple : `ffmpeg -ss 5 -t 3.2 -i IMG_1234.MOV -an -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30" -c:v libx264 -crf 18 -pix_fmt yuv420p public/videos/x.mp4` (`-ss` = où commence l'extrait).
+
+Le dépôt est public : `public/photos/`, `public/videos/` et les rendus `out/*.mp4` sont ignorés par git pour ne pas publier tes images.
+
 ### Changer les photos
 1. Copie tes fichiers dans `public/photos/`.
 2. Dans `PHOTOS`, remplace `src: null` par le chemin, par exemple :

@@ -21,7 +21,7 @@ export const Final: React.FC<{ L: Layout; t: number }> = ({ L, t }) => {
   return (
     <AbsoluteFill style={{ opacity: fadeIn, clipPath: p > 0 ? `circle(${R}px at 50% 50%)` : undefined }}>
       <AbsoluteFill style={{ transform: `scale(${1.03 + 0.07 * push})` }}>
-        <PhotoContent id={FINAL_PHOTO} large />
+        <PhotoContent id={FINAL_PHOTO} large from={T.final - 0.35} />
       </AbsoluteFill>
       {white > 0 && <AbsoluteFill style={{ background: COLORS.today, opacity: white }} />}
     </AbsoluteFill>
