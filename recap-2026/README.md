@@ -59,10 +59,10 @@ Le seul texte de la vidéo est celui du calendrier : `CALENDAR` (année et noms 
 Les coupes : par défaut, les photos se partagent `open` → `wall` en accélérant. `CUTS.sequenceCuts` permet de forcer tes propres instants (un par photo de `SEQUENCE`).
 
 ### Musique de démo et bruitages
-- `public/music/demo.mp3` : instru rap/trap originale de 30 s à 120 BPM (la mineur, 808, charlestons en rafales, piano et cloche, sans paroles), synthétisée par `scripts/demo-audio.py` (aucun sample, aucun droit). Elle suit le montage : intro piano pendant le calendrier, le beat tombe quand le 31 s'ouvre, montée jusqu'au mur de photos (le « drop » à 19 s), respiration sur la dernière photo, 808 et crash sur le « 2027 ». Une version pop/dance existe aussi : `python3 scripts/demo-audio.py pop`.
+- `public/music/demo.mp3` : musique originale de 30 s à 120 BPM, style jersey club / pop (grosse caisse qui rebondit, mélodie pluck en boucle, vocal chops aigus, 808, do majeur, sans paroles), synthétisée par `scripts/demo-audio.py` (aucun sample, aucun droit). Elle suit le montage : accroche filtrée pendant le calendrier, le beat tombe quand le 31 s'ouvre, le rebond jersey arrive à 11 s, montée jusqu'au mur de photos (le « drop » à 19 s), respiration sur la dernière photo, impact et accroche sur le « 2027 ». Autres versions : `python3 scripts/demo-audio.py rap` (trap) ou `pop` (dance).
 - `public/sfx/` : bruitages courts (tics du calendrier, ouverture, montée vers le mur, fermeture, passage au 1er janvier, vue Année). `src/components/SoundEffects.tsx` les place automatiquement : si tu changes les timings, ils suivent. Les whooshes entre chaque photo sont désactivés par défaut (`SFX.transitions: false`).
 - `SFX.volume` dans `config.ts` règle les bruitages (0 = aucun) ; `MUSIC.volume` la musique.
-- Pour régénérer l'audio de démo : `python3 scripts/demo-audio.py` (instru rap) ou `python3 scripts/demo-audio.py pop` (nécessite numpy et scipy).
+- Pour régénérer l'audio de démo : `python3 scripts/demo-audio.py` (version jeune), `rap` ou `pop` (nécessite numpy et scipy).
 
 ### Ajouter la musique
 1. Mets le fichier dans `public/music/` (MP3, M4A ou WAV). Il remplace la musique de démo.

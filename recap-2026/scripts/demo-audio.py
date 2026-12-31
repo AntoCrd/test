@@ -1,7 +1,8 @@
 """
 Musique de démo (instru rap/trap ou pop/dance, 120 BPM) et bruitages, entièrement synthétisés (aucun sample externe, aucun droit d'auteur).
 
-  python3 scripts/demo-audio.py          instru rap / trap (par défaut)
+  python3 scripts/demo-audio.py          version « jeune » : jersey club / pop rebondissante (par défaut)
+  python3 scripts/demo-audio.py rap      instru rap / trap
   python3 scripts/demo-audio.py pop      version pop / dance
   (nécessite numpy et scipy ; ffmpeg pour le mp3)
 
@@ -579,6 +580,158 @@ def music_trap():
     return np.tanh(mix * 1.1)
 
 
+# ---------------------------------------------------------------- version « jeune » (jersey club / pop)
+# 120 BPM, do majeur (C - G - Am - F), grosse caisse rebondissante façon jersey club,
+# mélodie pluck en boucle, vocal chops aigus, 808. Plus vif et plus « réseaux » que la trap.
+J_STEP = BEAT / 4
+J_KICKS = [[0, 4, 8, 10, 12, 14], [0, 4, 8, 11, 12, 14], [0, 4, 8, 10, 12, 13, 14], [0, 3, 6, 8, 10, 12, 14]]
+# accroche sur 2 mesures : (pas de double croche, note MIDI)
+J_HOOK = [
+    [(0, 76), (3, 79), (6, 81), (8, 79), (10, 76), (12, 74), (14, 72)],
+    [(0, 74), (3, 76), (6, 79), (8, 76), (11, 74), (12, 76), (14, 79)],
+]
+J_CHOPS = [(2, 2, "ee"), (6, 1, "ah"), (7, 3, "ee"), (10, 0, "oh"), (14, 2, "ah")]
+
+
+def music_jeune():
+    N = secs(END)
+    drums = np.zeros((N, 2))
+    low = np.zeros((N, 2))
+    harm = np.zeros((N, 2))
+    lead = np.zeros((N, 2))
+    voc = np.zeros((N, 2))
+    kicks = []
+
+    def k_at(tb, lvl=1.0):
+        add(drums, kick(lvl), tb)
+        kicks.append(tb)
+
+    def hook(b, bar_i, lvl, lp=None, octave=0):
+        for st, m in J_HOOK[bar_i % 2]:
+            v = pluck(m + octave, 0.32, 1.6) * lvl
+            if lp:
+                v = filt(v, "lowpass", lp)
+            add(lead, stereo(v, 0.2 if st % 2 else -0.2), b + st * J_STEP)
+
+    def chops(b, notes, lvl, lp=None):
+        for st, deg, vw in J_CHOPS:
+            v = vox(notes[deg % len(notes)] + 24, 0.12, vw, lvl)
+            if lp:
+                v = filt(v, "lowpass", lp)
+            add(voc, stereo(v, 0.35 if st % 2 else -0.35), b + st * J_STEP)
+
+    # intro (calendrier) : accroche filtrée qui s'ouvre, chops lointains, montée
+    for i, b in enumerate((0.0, 2.0 - 1e-9)):
+        hook(b if b > 0 else 0.0, i, 0.7, 900 + 1800 * i)
+    chops(1.0, CHORDS[0][0], 0.35, 2000)
+    for i in range(8):
+        add(drums, clap(0.25 + 0.09 * i), 2.0 + i * 0.125)
+    add(drums, reverb(sweep_noise(1.4, 400, 7000, lambda x: x**1.5) * env_peak(1.4, 0.97, 2, 1) * 0.4, 0.3), OPEN - 1.4)
+
+    def section(s0, s1, kind):
+        b = s0
+        bar_i = 0
+        prev = None
+        while b < s1 - 1e-6:
+            notes, root = chord_at(b)
+            bl = min(BAR, s1 - b)
+            full = kind in ("b", "drop")
+            # accords
+            if kind == "drop":
+                add(harm, supersaw([n + 12 for n in notes], bl, 8000, 1.0), b)
+            elif kind in ("break", "soft"):
+                add(harm, pad(notes, bl + 0.3, 1200, 0.8), b)
+            else:
+                for off in (0, 3, 6, 10, 12):
+                    add(harm, stab([n + 12 for n in notes], 0.18, 6000, 0.8), b + off * J_STEP)
+            # mélodie + chops
+            if kind in ("a", "b", "drop"):
+                hook(b, bar_i, 1.0 if kind != "a" else 0.85)
+                if kind == "drop":
+                    hook(b, bar_i, 0.5, None, 12)
+            elif kind == "break":
+                hook(b, bar_i, 0.6, 1500)
+            if kind in ("b", "drop"):
+                chops(b, notes, 0.9 if kind == "drop" else 0.75)
+            elif kind == "soft":
+                chops(b, notes, 0.4, 1600)
+            # batterie
+            if kind in ("a", "b", "drop"):
+                pat = J_KICKS[bar_i % 4] if full else [0, 4, 8, 12]
+                for j, st in enumerate(pat):
+                    tb = b + st * J_STEP
+                    k_at(tb, 1.0)
+                    nxt = pat[j + 1] if j + 1 < len(pat) else 16
+                    m8 = root + (12 if kind == "drop" and j % 3 == 2 else 0)
+                    add(low, eight08(m8, (nxt - st) * J_STEP, prev if prev is not None and prev != m8 else None, 0.85), tb)
+                    prev = m8
+                for st in (4, 12):
+                    add(drums, clap(1.1), b + st * J_STEP)
+                if full and bar_i % 2 == 1:
+                    add(drums, clap(0.7), b + 15 * J_STEP)
+                for st in range(16):
+                    roll = full and st == 14 and bar_i % 2 == 0
+                    if roll:
+                        for r in range(3):
+                            add(drums, stereo(trap_hat(0.6 + 0.2 * r), 0.15), b + st * J_STEP + r * J_STEP * 2 / 3)
+                    elif st != 15 or not roll:
+                        add(drums, stereo(trap_hat(1.0 if st % 4 == 2 else 0.55), -0.1), b + st * J_STEP)
+            elif kind == "break":
+                k_at(b, 0.7)
+                add(low, filt(eight08(root, bl, None, 0.6), "lowpass", 200), b)
+            b += BAR
+            bar_i += 1
+
+    section(OPEN, 11.0, "a")
+    section(11.0, 17.0, "b")
+    # montée : basse coupée, accroche filtrée, claps qui accélèrent
+    hook(17.0, 0, 0.8, 2500)
+    hook(18.0, 1, 0.9, 5000)
+    t = 17.0
+    while t < WALL - 0.12:
+        rate = 0.25 if t < 18.0 else 0.125 if t < 18.5 else 0.0625
+        add(drums, clap(0.35 + 0.65 * (t - 17.0) / 1.9), t)
+        t += rate
+    add(drums, reverb(sweep_noise(1.9, 300, 9000, lambda x: x**1.6) * env_peak(1.9, 0.97, 2.2, 1) * 0.55, 0.3), 17.0)
+    add(voc, reverb(vox(CHORDS[0][0][2] + 24, 0.5, "ee", 0.9), 0.4), 18.4)
+
+    section(WALL, FINAL, "drop")
+    add(drums, crash(), WALL)
+    add(drums, boom(1.1), WALL)
+    section(FINAL, CLOSE, "break")
+    section(CLOSE, YEARVIEW, "soft")
+    add(drums, reverb(sweep_noise(0.9, 500, 8000, lambda x: x**2) * env_peak(0.9, 0.98, 2.5, 1) * 0.45, 0.3), YEARVIEW - 0.9)
+
+    # « 2027 » : impact, accord plein, accroche une dernière fois, puis tout s'éteint
+    notes, root = CHORDS[0]
+    add(drums, crash(), YEARVIEW)
+    add(drums, boom(1.0), YEARVIEW)
+    k_at(YEARVIEW, 1.1)
+    for st in (4, 8, 10):
+        k_at(YEARVIEW + st * J_STEP, 0.9)
+    add(drums, clap(1.0), YEARVIEW + 4 * J_STEP)
+    tail = END - YEARVIEW
+    fade_t = np.clip(1 - (tl(tail) - 0.8) / 1.6, 0, 1)
+    add(low, eight08(root, tail, None, 0.9) * fade_t, YEARVIEW)
+    add(harm, supersaw([n + 12 for n in notes], tail, 5000, 0.9) * (fade_t**1.5)[:, None], YEARVIEW)
+    hook(YEARVIEW, 0, 0.9)
+    chops(YEARVIEW, notes, 0.8)
+
+    duck = np.ones(N)
+    tt = np.arange(N) / SR
+    for k in kicks:
+        i = secs(k)
+        j = min(N, i + secs(0.2))
+        duck[i:j] = np.minimum(duck[i:j], 1 - 0.5 * np.exp(-(tt[i:j] - k) / 0.07))
+    harm *= duck[:, None]
+    lead *= (0.75 + 0.25 * duck)[:, None]
+
+    lift = np.ones(N)
+    lift[secs(WALL) : secs(FINAL)] = 1.12
+    mix = (drums * 0.95 + low * 0.95 + reverb(harm, 0.25) + reverb(lead, 0.22) * 1.1 + reverb(voc, 0.3) * 0.6) * lift[:, None]
+    return np.tanh(mix * 1.1)
+
+
 # ---------------------------------------------------------------- bruitages
 def whoosh(dur, f0, f1, f2, peak=0.55, pan_from=-0.6, pan_to=0.6, level=1.0):
     """Souffle : la fréquence monte de f0 à f1 jusqu'au pic, puis redescend vers f2."""
@@ -677,8 +830,8 @@ def main():
 
     import sys
 
-    style = sys.argv[1] if len(sys.argv) > 1 else "rap"
-    m = music_trap() if style == "rap" else music()
+    style = sys.argv[1] if len(sys.argv) > 1 else "jeune"
+    m = {"jeune": music_jeune, "rap": music_trap, "pop": music}[style]()
     tmp = os.path.join(ROOT, "public", "music", "demo.wav")
     write_wav(tmp, norm(m, 0.89))
     subprocess.run(
