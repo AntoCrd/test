@@ -25,7 +25,7 @@ from scipy.signal import butter, sosfilt
 SR = 44100
 BPM = 125  # tempo du film par défaut (BPM dans src/config.ts) ; film=140 : à rendre avec REMOTION_BPM=140
 OPEN = 3.0
-BEATS = 95.5  # durée du film après la première image, en temps
+BEATS = 101.5  # durée du film après la première image, en temps
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 
 # parts : (temps du film où la partie commence, mesure du morceau). La 1re partie commence sur la première image,

@@ -10,7 +10,6 @@ export const MEDIA = {
   a079: { src: "media/photos/a079.jpg", w: 3000, h: 2250 },
   a086: { src: "media/photos/a086.jpg", w: 2250, h: 3000 },
   a089: { src: "media/photos/a089.jpg", w: 2250, h: 3000 },
-  a103: { src: "media/photos/a103.jpg", w: 2250, h: 3000 },
   a118: { src: "media/photos/a118.jpg", w: 3000, h: 2250 },
   a133: { src: "media/photos/a133.jpg", w: 2250, h: 3000 },
   b2199: { src: "media/photos/b2199.jpg", w: 2250, h: 3000 },
@@ -24,6 +23,7 @@ export const MEDIA = {
   m21: { src: "media/photos/m21.jpg", w: 2250, h: 3000 },
   m23: { src: "media/photos/m23.jpg", w: 986, h: 1755 },
   m25: { src: "media/photos/m25.jpg", w: 2250, h: 3000 },
+  u001: { src: "media/videos/u001.mp4", w: 1080, h: 1920, dur: 1.7 },
   v010: { src: "media/videos/v010.mp4", w: 1080, h: 1920, dur: 1.21 },
   v016: { src: "media/videos/v016.mp4", w: 1080, h: 1920, dur: 1.4 },
   v019: { src: "media/videos/v019.mp4", w: 1080, h: 1920, dur: 1.22 },
@@ -43,4 +43,4 @@ export const MEDIA = {
   v130: { src: "media/videos/v130.mp4", w: 1080, h: 1920, dur: 1.2 },
 };
 
-export const DAYS_WITH_PHOTO: string[] = ["01-03", "01-05", "02-03", "03-10", "04-25", "04-26", "05-14", "05-23", "05-24", "05-31", "06-10", "06-12", "06-30", "07-02", "07-03", "07-04", "07-13", "07-14", "07-15", "07-16", "07-17", "07-23", "08-21", "08-23", "08-28", "11-14", "11-17", "11-21", "11-26", "12-17"];
+export const DAYS_WITH_PHOTO: string[] = ["01-03", "01-05", "02-03", "03-10", "04-25", "04-26", "05-14", "05-23", "05-24", "05-31", "06-10", "06-12", "06-30", "07-02", "07-03", "07-04", "07-13", "07-14", "07-15", "07-16", "07-17", "07-23", "08-21", "08-23", "11-14", "11-17", "11-21", "11-26", "12-17"];

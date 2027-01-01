@@ -3,11 +3,12 @@ import { AbsoluteFill, Easing, Img } from "remotion";
 import { CALENDAR, COLORS, TIMELINE } from "../config";
 import type { Layout } from "../layout";
 import { calGeometry, dayKey, thumbUrl } from "../components/CalendarSheet";
-import { clamp01, easeInOut, lerp, lerpScale, POP, prog, spr } from "../lib/anim";
+import { clamp01, lerp, lerpScale, POP, prog, spr } from "../lib/anim";
 import { DAYS_WITH_PHOTO } from "../media.generated";
 
 const HAS_PHOTO = new Set(DAYS_WITH_PHOTO);
 const pull = Easing.bezier(0.6, 0, 0.12, 1);
+const plunge = Easing.bezier(0.7, 0, 0.2, 1);
 
 const info = (year: number, m: number) => {
   const first = new Date(year, m, 1).getDay();
@@ -17,6 +18,7 @@ const info = (year: number, m: number) => {
 /**
  * Fin : on part du rond du 31 décembre, on recule jusqu'à la vue Année 2026 remplie de photos.
  * À minuit, elles s'effacent de janvier à décembre : 2027, vide, avec le 1er janvier en blanc.
+ * Puis on plonge sur ce 1er janvier, dont le rond s'ouvre sur l'écran verrouillé (LockScreen).
  */
 export const Ending: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, fps }) => {
   const T = TIMELINE;
@@ -38,11 +40,11 @@ export const Ending: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, 
   const p31 = center(Y, 11, 31);
   const s0 = (calGeometry(L).ringD * L.calendar.zoom) / ringD;
   const back = pull(prog(t, T.close + 0.6, T.close + 1.45, (n) => n));
-  const push = easeInOut(prog(t, T.newYear + 0.6, T.end, (n) => n));
+  const dive = plunge(prog(t, T.wake - 2 * T.beat, T.wake - 0.02, (n) => n));
   const p1 = center(Y + 1, 0, 1);
-  const s = lerpScale(s0, 1, back) * (1 + 0.05 * push);
-  const px = lerp(lerp(p31.x, L.W / 2, back), lerp(L.W / 2, p1.x, 0.12), push);
-  const py = lerp(lerp(p31.y, L.H / 2, back), lerp(L.H / 2, p1.y, 0.12), push);
+  const s = dive > 0 ? lerpScale(1, s0, dive) : lerpScale(s0, 1, back);
+  const px = dive > 0 ? lerp(L.W / 2, p1.x, dive) : lerp(p31.x, L.W / 2, back);
+  const py = dive > 0 ? lerp(L.H / 2, p1.y, dive) : lerp(p31.y, L.H / 2, back);
 
   const roll = spr(t, T.newYear, fps, { damping: 22, stiffness: 150 });
   // la vague qui efface 2026, de janvier à décembre
@@ -83,11 +85,11 @@ export const Ending: React.FC<{ L: Layout; t: number; fps: number }> = ({ L, t, 
   return (
     <AbsoluteFill style={{ background: COLORS.background }}>
       <div style={{ position: "absolute", inset: 0, transformOrigin: "0 0", transform: `translate(${L.W / 2}px, ${L.H / 2}px) scale(${s}) translate(${-px}px, ${-py}px)` }}>
-        <div style={{ position: "absolute", left: V.padX, top: V.titleY, height: V.titleSize * 1.05, width: L.W, overflow: "hidden", fontSize: V.titleSize, lineHeight: 1.05, fontWeight: 800, letterSpacing: "-0.03em", color: COLORS.text }}>
+        <div style={{ opacity: clamp01(1 - dive * 3), position: "absolute", left: V.padX, top: V.titleY, height: V.titleSize * 1.05, width: L.W, overflow: "hidden", fontSize: V.titleSize, lineHeight: 1.05, fontWeight: 800, letterSpacing: "-0.03em", color: COLORS.text }}>
           <span style={{ position: "absolute", left: 0, transform: `translateY(${-roll * 100}%)` }}>{Y}</span>
           <span style={{ position: "absolute", left: 0, transform: `translateY(${(1 - roll) * 100}%)` }}>{Y + 1}</span>
         </div>
-        <div style={{ position: "absolute", left: V.padX, right: V.padX, top: V.titleY + V.titleSize * 1.2, height: 1.5, background: COLORS.separator }} />
+        <div style={{ position: "absolute", left: V.padX, right: V.padX, top: V.titleY + V.titleSize * 1.2, height: 1.5, background: COLORS.separator, opacity: clamp01(1 - dive * 3) }} />
         {CALENDAR.months.map((label, m) => {
           const o = origin(m);
           const w = wave(m);

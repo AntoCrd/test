@@ -14,7 +14,11 @@ const hits = (): Hit[] => {
     { file: "close-swell", at: T.close, volume: 0.6 },
     { file: "pop", at: T.close + 0.56, volume: 0.6 },
     { file: "whoosh-soft", at: T.close + 0.75, volume: 0.5 },
-    { file: "ding", at: T.newYear + 0.2, volume: 0.6 },
+    { file: "pop", at: T.newYear + 0.2, volume: 0.6 },
+    { file: "whoosh-zoom", at: T.wake - 0.42, volume: 0.6 },
+    { file: "iris", at: T.wake - 0.12, volume: 0.6 },
+    { file: "ding", at: T.notif, volume: 0.6 },
+    { file: "lock", at: T.off - 0.01, volume: 1 },
   ];
   JUMPS.forEach((j) => {
     list.push({ file: "whoosh-soft", at: j.start, volume: 0.45 });
@@ -26,14 +30,14 @@ const hits = (): Hit[] => {
 
 /** Musique, vrais sons des vidéos et bruitages. */
 export const Sound: React.FC<{ music: boolean | string }> = ({ music }) => {
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
   const src = typeof music === "string" ? music : music ? MUSIC.src : null;
   return (
     <>
       {src && (
         <Audio
           src={staticFile(src)}
-          volume={(f) => MUSIC.volume * interpolate(f, [durationInFrames - MUSIC.fadeOut * fps, durationInFrames], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
+          volume={(f) => MUSIC.volume * interpolate(f, [TIMELINE.off * fps, (TIMELINE.off + MUSIC.fadeOut) * fps], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
         />
       )}
       {SFX.volume > 0 &&

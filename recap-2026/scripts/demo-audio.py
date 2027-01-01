@@ -2167,6 +2167,16 @@ def ding():
     return reverb(v * 0.8, 0.45)
 
 
+def lock():
+    """Clic sec d'un écran qu'on verrouille : un petit « toc » grave, puis le retour du bouton."""
+    t = tl(0.16)
+    out = np.zeros_like(t)
+    for d, lv, f in ((0.0, 1.0, 190), (0.042, 0.45, 320)):
+        tt = np.clip(t - d, 0, None)
+        out += lv * (t >= d) * (np.sin(2 * np.pi * f * tt) * np.exp(-tt * 75) + filt(noise(0.16), "bp", (900, 4200)) * np.exp(-tt * 330) * 0.9)
+    return reverb(out * 0.5, 0.1)
+
+
 def downlifter(dur=1.4):
     x = sweep_noise(dur, 5000, 300, lambda x: x**0.6) * env_peak(dur, 0.08, 1.0, 1.8)
     return reverb(x * 0.5, 0.35)
@@ -2211,6 +2221,7 @@ def main():
         "downlifter": norm(downlifter(), 0.6),
         "close-swell": norm(swell(0.65, 1.0), 0.7),
         "ding": norm(ding(), 0.8),
+        "lock": norm(lock(), 0.8),
         "scroll-short": norm(scroll_short(), 0.55),
     }
     for name, x in sfx.items():

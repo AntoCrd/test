@@ -76,10 +76,10 @@ export const STORY: Step[] = [
   { id: "v019", beats: 1, c: [0.5, 0.5] },
   { id: "v100", beats: 2, c: [0.5, 0.5] },
   { id: "m20", beats: 1, c: [0.55, 0.5] },
-  { id: "a103", beats: 2, c: [0.52, 0.5] },
+  { id: "u001", beats: 2, c: [0.5, 0.5] },
 
   // De la fin de l'été à l'automne
-  { from: "08-28", to: "11-14", beats: 3 },
+  { from: "08-21", to: "11-14", beats: 3 },
 
   // 5. La fin d'année (35,2 à 43,3 s)
   { id: "m21", beats: 2, c: [0.5, 0.5] },
@@ -104,6 +104,13 @@ export const CALENDAR = {
   weekStartsOnMonday: true,
 };
 
+/** Dernière image : l'écran verrouillé du 1er janvier (fond = dernier plan de STORY). */
+export const LOCK = {
+  date: "Vendredi 1 janvier",
+  time: "00:00",
+  notification: { weekday: "VEN", day: "1", title: "2027", text: "Toute l’année", when: "maintenant" },
+};
+
 // ------------------------------------------------------------
 //  TIMELINE (secondes)
 // ------------------------------------------------------------
@@ -120,7 +127,13 @@ export const TIMELINE = {
   close: CLOSE,
   /** 2026 (rempli de photos) devient 2027 (vide). */
   newYear: CLOSE + 5 * BEAT,
-  end: CLOSE + 5 * BEAT + 3,
+  /** Le rond du 1er janvier s'ouvre sur l'écran verrouillé, à 00:00. */
+  wake: CLOSE + 9 * BEAT,
+  /** La notification du calendrier arrive. */
+  notif: CLOSE + 11 * BEAT,
+  /** L'écran s'éteint, la musique se coupe avec lui. */
+  off: CLOSE + 17 * BEAT,
+  end: CLOSE + 17 * BEAT + 1.5,
 };
 
 // ------------------------------------------------------------
@@ -135,7 +148,7 @@ export const MUSIC = {
    *  Pour poster avec un son de la bibliothèque Instagram/TikTok : `npm run render -- --no-music`. */
   src: "music/mixkit-forbidden.mp3" as string | null,
   volume: 0.78, // la marge évite la saturation avec les bruitages ; scripts/render.ts remonte le niveau final
-  fadeOut: 1.0,
+  fadeOut: 0.12, // secondes, à partir de TIMELINE.off
 };
 
 /** Le vrai son de certaines vidéos, mélangé à la musique (le plan = son id dans STORY). volume 0 = coupé. */
