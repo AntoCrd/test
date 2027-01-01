@@ -2222,6 +2222,7 @@ def main():
         "close-swell": norm(swell(0.65, 1.0), 0.7),
         "ding": norm(ding(), 0.8),
         "lock": norm(lock(), 0.8),
+        "tick": norm(stereo(tick(), 0.0), 0.6),
         "scroll-short": norm(scroll_short(), 0.55),
     }
     for name, x in sfx.items():

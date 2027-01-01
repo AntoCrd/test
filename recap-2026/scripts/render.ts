@@ -21,8 +21,11 @@ const noMusic = args.includes("--no-music");
 const audioOnly = args.includes("--audio");
 const musicFile = args.find((a) => a.startsWith("--music="))?.split("=")[1];
 // REMOTION_BPM=140 npm run render -- vertical --no-music : film réglé sur le tempo d'un titre à ajouter dans l'appli
-const envVariables: Record<string, string> = process.env.REMOTION_BPM ? { REMOTION_BPM: process.env.REMOTION_BPM } : {};
+// REMOTION_END=days | lock : choix de la fin (ENDING dans src/config.ts)
+const envVariables: Record<string, string> = Object.fromEntries(["REMOTION_BPM", "REMOTION_END"].flatMap((k) => (process.env[k] ? [[k, process.env[k] as string]] : [])));
 const name = args.find((a) => a.startsWith("--name="))?.split("=")[1];
+// --frames=a-b : seulement ces images, sans le son (pour ne refaire qu'un bout, à recoller avec ffmpeg concat puis --audio)
+const range = args.find((a) => a.startsWith("--frames="))?.split("=")[1].split("-").map(Number) as [number, number] | undefined;
 const every = Number(args.find((a) => a.startsWith("--every="))?.split("=")[1] ?? 2);
 const at = args.find((a) => a.startsWith("--at="))?.split("=")[1];
 const formats = (["vertical", "horizontal"] as const).filter((f) => args.includes(f) || !args.some((a) => a === "vertical" || a === "horizontal"));
@@ -68,6 +71,7 @@ const master = (video: string, audio: string) => {
         composition,
         inputProps,
         codec: "h264",
+        ...(range ? { frameRange: [range[0], Math.min(range[1], composition.durationInFrames - 1)] as [number, number], muted: true } : {}),
         crf: 16,
         pixelFormat: "yuv420p",
         colorSpace: "bt709",
@@ -83,7 +87,7 @@ const master = (video: string, audio: string) => {
           }
         },
       });
-      if (!noMusic) master(outputLocation, outputLocation);
+      if (!noMusic && !range) master(outputLocation, outputLocation);
       console.log(`✓ ${path.relative(root, outputLocation)}`);
     }
   }

@@ -104,7 +104,12 @@ export const CALENDAR = {
   weekStartsOnMonday: true,
 };
 
-/** Dernière image : l'écran verrouillé du 1er janvier (fond = dernier plan de STORY). */
+/** Après 2027 :
+ *  "days" : les jours de l'année vide s'allument un par un, sur le rythme, de plus en plus vite, puis noir ;
+ *  "lock" : le rond du 1er janvier s'ouvre sur un écran verrouillé noir, à 00:00. */
+export const ENDING = (process.env.REMOTION_END ?? "days") as "days" | "lock";
+
+/** Textes de l'écran verrouillé. */
 export const LOCK = {
   date: "Vendredi 1 janvier",
   time: "00:00",
@@ -127,13 +132,13 @@ export const TIMELINE = {
   close: CLOSE,
   /** 2026 (rempli de photos) devient 2027 (vide). */
   newYear: CLOSE + 5 * BEAT,
-  /** Le rond du 1er janvier s'ouvre sur l'écran verrouillé, à 00:00. */
+  /** On est arrivé sur le 1er janvier 2027 : la fin choisie (ENDING) commence. */
   wake: CLOSE + 9 * BEAT,
-  /** La notification du calendrier arrive. */
+  /** La notification arrive (fin "lock"). */
   notif: CLOSE + 11 * BEAT,
   /** L'écran s'éteint, la musique se coupe avec lui. */
   off: CLOSE + 17 * BEAT,
-  end: CLOSE + 17 * BEAT + 1.5,
+  end: CLOSE + 17 * BEAT + (ENDING === "lock" ? 1.5 : 0.7),
 };
 
 // ------------------------------------------------------------

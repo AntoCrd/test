@@ -11,7 +11,7 @@ Le fil rouge est le calendrier iOS, seul texte de la vidéo :
 2. les photos et vidéos s'enchaînent dans l'ordre des dates, en coupes franches sur la musique, sans zoom ni effet. Entre deux grands moments, la photo se range dans son jour, le calendrier défile jusqu'à une autre semaine ou un autre mois, et on plonge dans la photo suivante ;
 3. la dernière image se referme sur le 31 décembre ;
 4. l'année 2026, remplie de photos, devient 2027, vide ;
-5. on plonge sur le 1er janvier, dont le rond s'ouvre sur un écran verrouillé à 00:00 (fond = dernier plan). Une notification du calendrier arrive, puis l'écran s'éteint et la musique se coupe avec lui.
+5. au choix (`ENDING`) : les jours de 2027 s'allument un par un, sur le rythme, jusqu'à remplir l'année (`days`), ou le 1er janvier s'ouvre sur un écran verrouillé noir, à 00:00 (`lock`). Puis noir, et la musique se coupe.
 
 ## Installation
 
@@ -76,7 +76,7 @@ Un passage par le calendrier entre deux plans : `{ from: "05-14", to: "05-23", b
 Le début (`open`) est à 3 s. La fin se calcule toute seule à partir de la durée de `STORY`. La musique, elle, est composée pour ce découpage précis : si tu changes la durée totale d'une partie de `STORY`, garde le même nombre de beats, ou adapte `music_peps` (ou `music_film`) dans `scripts/demo-audio.py`.
 
 ### Les textes : `CALENDAR`
-Année, noms des mois, jours de la semaine. La fin affiche l'année suivante. Les textes de l'écran verrouillé sont dans `LOCK`, ses moments dans `TIMELINE` (`wake`, `notif`, `off`).
+Année, noms des mois, jours de la semaine. La fin affiche l'année suivante. `ENDING` choisit ce qui se passe ensuite (ou `REMOTION_END=days|lock` au rendu) ; les textes de l'écran verrouillé sont dans `LOCK`, les moments dans `TIMELINE` (`wake`, `notif`, `off`).
 
 ### Le son
 - `MUSIC` : fichier dans `public/music/`, volume, coupure de fin (`fadeOut`, à partir de `TIMELINE.off`). Trois vraies musiques de fête libres (licence Mixkit : vidéos sur les réseaux autorisées, sans crédit) sont récupérées et calées sur le montage par `python3 scripts/mixkit.py` ; elles ne sont pas dans le dépôt. Deux instrus trap (`speed`, `trizzy`) sont à 140 BPM : rendre avec `REMOTION_BPM=140` et `--music=music/mixkit-speed.mp3`. Deux musiques originales sont aussi fournies, synthétisées par `scripts/demo-audio.py` (aucun sample, aucun droit) : `peps.mp3`, dansante (`BPM = 132` dans `config.ts`), et `film.mp3`, plus cinématique (`BPM = 120`). Pour les régénérer : `python3 scripts/demo-audio.py peps` ou `film` (numpy, scipy et ffmpeg nécessaires).
